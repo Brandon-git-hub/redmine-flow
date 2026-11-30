@@ -1,0 +1,20 @@
+# Secrets & local runtime data
+.env
+data/
+reports/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# VSCode Extension (Node / TypeScript)
+vscode-extension/node_modules/
+vscode-extension/out/
+vscode-extension/*.vsix
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.tmp
+~$*.xlsx

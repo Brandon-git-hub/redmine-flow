@@ -1,0 +1,270 @@
+{
+  "name": "redmine-flow",
+  "displayName": "Redmine Flow",
+  "description": "All-in-one Redmine issue management, quick progress/time logging, and Weekly/Monthly Excel report generator.",
+  "version": "0.2.1",
+  "publisher": "brandon-wu",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onView:redmineFlow.issuesView",
+    "onCommand:redmineFlow.refresh",
+    "onCommand:redmineFlow.createIssue",
+    "onCommand:redmineFlow.generateWeekly",
+    "onCommand:redmineFlow.generateMonthly"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "redmine-flow",
+          "title": "Redmine Flow",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "redmine-flow": [
+        {
+          "id": "redmineFlow.issuesView",
+          "name": "My Issues"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "redmineFlow.refresh",
+        "title": "Refresh Issues",
+        "category": "Redmine Flow",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "redmineFlow.createIssue",
+        "title": "Create New Issue",
+        "category": "Redmine Flow",
+        "icon": "$(add)"
+      },
+      {
+        "command": "redmineFlow.filter",
+        "title": "Filter Issues",
+        "category": "Redmine Flow",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "redmineFlow.clearFilter",
+        "title": "Clear Filter",
+        "category": "Redmine Flow",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "redmineFlow.openIssueDetail",
+        "title": "Open Issue Detail",
+        "category": "Redmine Flow",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "redmineFlow.quickLog",
+        "title": "Quick Log Progress / Time",
+        "category": "Redmine Flow",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "redmineFlow.changeStatus",
+        "title": "Change Status",
+        "category": "Redmine Flow",
+        "icon": "$(arrow-swap)"
+      },
+      {
+        "command": "redmineFlow.quickClose",
+        "title": "Quick Close (100%)",
+        "category": "Redmine Flow",
+        "icon": "$(check)"
+      },
+      {
+        "command": "redmineFlow.openInBrowser",
+        "title": "Open in Browser",
+        "category": "Redmine Flow",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "redmineFlow.generateWeekly",
+        "title": "Generate Weekly Excel Report",
+        "category": "Redmine Flow",
+        "icon": "$(table)"
+      },
+      {
+        "command": "redmineFlow.generateMonthly",
+        "title": "Generate Monthly Excel Report",
+        "category": "Redmine Flow",
+        "icon": "$(calendar)"
+      },
+      {
+        "command": "redmineFlow.batchCloseDone",
+        "title": "Batch Close 100% Issues",
+        "category": "Redmine Flow",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "redmineFlow.quickMemo",
+        "title": "Quick Work Memo (for Monthly Report)",
+        "category": "Redmine Flow",
+        "icon": "$(note)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "redmineFlow.createIssue",
+          "when": "view == redmineFlow.issuesView",
+          "group": "navigation@1"
+        },
+        {
+          "command": "redmineFlow.refresh",
+          "when": "view == redmineFlow.issuesView",
+          "group": "navigation@2"
+        },
+        {
+          "command": "redmineFlow.filter",
+          "when": "view == redmineFlow.issuesView && !redmineFlow.hasFilter",
+          "group": "navigation@3"
+        },
+        {
+          "command": "redmineFlow.clearFilter",
+          "when": "view == redmineFlow.issuesView && redmineFlow.hasFilter",
+          "group": "navigation@3"
+        },
+        {
+          "command": "redmineFlow.generateWeekly",
+          "when": "view == redmineFlow.issuesView",
+          "group": "navigation@4"
+        },
+        {
+          "command": "redmineFlow.generateMonthly",
+          "when": "view == redmineFlow.issuesView",
+          "group": "navigation@5"
+        },
+        {
+          "command": "redmineFlow.batchCloseDone",
+          "when": "view == redmineFlow.issuesView",
+          "group": "1_tools@1"
+        },
+        {
+          "command": "redmineFlow.quickMemo",
+          "when": "view == redmineFlow.issuesView",
+          "group": "1_tools@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "redmineFlow.quickLog",
+          "when": "view == redmineFlow.issuesView && viewItem == redmineIssue",
+          "group": "inline@1"
+        },
+        {
+          "command": "redmineFlow.changeStatus",
+          "when": "view == redmineFlow.issuesView && viewItem == redmineIssue",
+          "group": "inline@2"
+        },
+        {
+          "command": "redmineFlow.quickClose",
+          "when": "view == redmineFlow.issuesView && viewItem == redmineIssue",
+          "group": "inline@3"
+        },
+        {
+          "command": "redmineFlow.quickLog",
+          "when": "view == redmineFlow.issuesView && viewItem == redmineIssue",
+          "group": "1_actions@1"
+        },
+        {
+          "command": "redmineFlow.changeStatus",
+          "when": "view == redmineFlow.issuesView && viewItem == redmineIssue",
+          "group": "1_actions@2"
+        },
+        {
+          "command": "redmineFlow.quickClose",
+          "when": "view == redmineFlow.issuesView && viewItem == redmineIssue",
+          "group": "1_actions@3"
+        },
+        {
+          "command": "redmineFlow.openInBrowser",
+          "when": "view == redmineFlow.issuesView && viewItem == redmineIssue",
+          "group": "2_links@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Redmine Flow",
+      "properties": {
+        "redmineFlow.url": {
+          "type": "string",
+          "default": "",
+          "description": "Redmine Base URL (if empty, falls back to redmine.url)."
+        },
+        "redmineFlow.apiKey": {
+          "type": "string",
+          "default": "",
+          "description": "Redmine API Key (if empty, falls back to redmine.apiKey)."
+        },
+        "redmineFlow.projectIdentifier": {
+          "type": "string",
+          "default": "",
+          "description": "Redmine Project Identifier (if empty, falls back to redmine.identifier)."
+        },
+        "redmineFlow.userId": {
+          "type": "number",
+          "default": 0,
+          "description": "Default assignee Redmine User ID (0 to omit)."
+        },
+        "redmineFlow.defaultActivity": {
+          "type": "string",
+          "enum": [
+            "Development",
+            "Design"
+          ],
+          "default": "Development",
+          "description": "Default Time Entry Activity."
+        },
+        "redmineFlow.pythonPath": {
+          "type": "string",
+          "default": "python",
+          "description": "Python executable used to run rmflow.py for Excel report generation."
+        },
+        "redmineFlow.rmflowScriptPath": {
+          "type": "string",
+          "default": "",
+          "description": "Full path to rmflow.py."
+        },
+        "redmineFlow.memoFilePath": {
+          "type": "string",
+          "default": "",
+          "description": "Local journal/memo file path for non-issue work notes."
+        },
+        "redmineFlow.weeklyExcludeStatuses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Issue statuses to exclude when generating weekly reports (e.g. [\"Suspend\"])."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "deploy": "powershell -ExecutionPolicy Bypass -File .\\deploy.ps1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.6.0"
+  }
+}
