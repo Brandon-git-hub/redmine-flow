@@ -6,6 +6,7 @@ function rmls    { python $script:RmFlowScript ls @args }
 function rmnew   { python $script:RmFlowScript new @args }
 function rmup    { python $script:RmFlowScript up @args }
 function rmclose { python $script:RmFlowScript close @args }
+function rmreview { python $script:RmFlowScript review @args }
 function rmweek  { python $script:RmFlowScript weekly @args }
 function rmmonth { python $script:RmFlowScript monthly @args }
 function rmmeta  { python $script:RmFlowScript meta @args }

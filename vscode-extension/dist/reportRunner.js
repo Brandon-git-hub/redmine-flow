@@ -33,6 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.runRmFlow = runRmFlow;
 exports.runWeeklyReport = runWeeklyReport;
 exports.runMonthlyReport = runMonthlyReport;
 const child_process_1 = require("child_process");

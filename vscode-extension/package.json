@@ -15,7 +15,8 @@
     "onCommand:redmineFlow.refresh",
     "onCommand:redmineFlow.createIssue",
     "onCommand:redmineFlow.generateWeekly",
-    "onCommand:redmineFlow.generateMonthly"
+    "onCommand:redmineFlow.generateMonthly",
+    "onCommand:redmineFlow.weeklyReview"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -104,6 +105,12 @@
         "icon": "$(calendar)"
       },
       {
+        "command": "redmineFlow.weeklyReview",
+        "title": "Weekly Review (Completed & Progress)",
+        "category": "Redmine Flow",
+        "icon": "$(history)"
+      },
+      {
         "command": "redmineFlow.batchCloseDone",
         "title": "Batch Close 100% Issues",
         "category": "Redmine Flow",
@@ -141,6 +148,11 @@
           "command": "redmineFlow.generateMonthly",
           "when": "view == redmineFlow.issuesView",
           "group": "navigation@5"
+        },
+        {
+          "command": "redmineFlow.weeklyReview",
+          "when": "view == redmineFlow.issuesView",
+          "group": "navigation@6"
         },
         {
           "command": "redmineFlow.batchCloseDone",

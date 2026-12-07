@@ -16,10 +16,10 @@ from openpyxl.worksheet.worksheet import Worksheet
 from config import (
     MONTHLY_PREFIX,
     OUTPUT_DIR,
-    PRIORITY_RANK,
     TEMPLATE_DIR,
     WEEKLY_PREFIX,
 )
+from activity import ActivityIssue, collect_activity, week_range
 from redmine_client import RedmineClient
 
 GROUP_PATTERN = re.compile(
@@ -91,9 +91,9 @@ def generate_weekly_report(
     exclude_statuses: list[str] | None = None,
 ) -> Path:
     ref = target_date or date.today()
-    monday = ref - timedelta(days=ref.weekday())
-    friday = monday + timedelta(days=4)
-    week_label = f"{monday.year}/{monday.month:02d}/{monday.day:02d}~{friday.year}/{friday.month:02d}/{friday.day:02d}"
+    monday, sunday = week_range(ref)
+    friday = monday + timedelta(days=4)  # output file name keeps the existing Friday-based convention
+    week_label = f"{monday.year}/{monday.month:02d}/{monday.day:02d}~{sunday.year}/{sunday.month:02d}/{sunday.day:02d}"
 
     src_path = _find_latest_report(WEEKLY_PREFIX, template_path)
     wb = openpyxl.load_workbook(src_path)
@@ -135,29 +135,14 @@ def generate_weekly_report(
         last_row = _find_last_non_empty_row(ws)
         start_row = last_row + 3  # keep 2 blank rows between weeks
 
-    # Fetch issues: all open issues + any issues updated during this week
-    open_issues = client.list_issues(status_id="open", sort="updated_on:desc")
-    week_updated = client.list_issues(
-        status_id="*",
-        updated_on=f"><{monday.isoformat()}|{friday.isoformat()}",
-        sort="updated_on:desc",
-    )
-
-    merged: dict[int, dict[str, Any]] = {}
-    for iss in open_issues + week_updated:
-        merged[iss["id"]] = iss
-
-    issues = list(merged.values())
+    # Only what I completed or progressed during this week (Mon..Sun): completed first, then progressed
+    activity = collect_activity(client, monday, sunday)
+    issues: list[ActivityIssue] = activity.completed + activity.progressed
     if exclude_statuses:
         excluded = {s.strip().lower() for s in exclude_statuses if s.strip()}
-        issues = [i for i in issues if i["status"]["name"].lower() not in excluded]
-    issues.sort(
-        key=lambda x: (
-            1 if x["status"]["name"] in ("Closed", "Rejected") else 0,
-            PRIORITY_RANK.get(x["priority"]["name"], 9),
-            -(datetime.fromisoformat(x["updated_on"].replace("Z", "+00:00")).timestamp()),
-        )
-    )
+        issues = [i for i in issues if i.status.lower() not in excluded]
+    if not issues:
+        raise RuntimeError(f"{week_label} 沒有任何完成或有進展的單號。")
 
     # Write Title Row
     ws.cell(start_row, 2, week_label)
@@ -184,20 +169,20 @@ def generate_weekly_report(
     cur_row = hdr_row + 1
     total_issues = len(issues)
     for row_idx, iss in enumerate(issues):
-        start_dt = _parse_iso_date(iss.get("start_date"))
-        due_dt = _parse_iso_date(iss.get("due_date"))
-        if due_dt is None and iss["status"]["name"] == "Closed":
-            due_dt = _parse_iso_date(iss.get("closed_on"))
+        start_dt = _parse_iso_date(iss.start_date)
+        due_dt = _parse_iso_date(iss.due_date)
+        if due_dt is None and iss.status == "Closed":
+            due_dt = _parse_iso_date(iss.closed_on)
 
         row_vals = [
-            iss["id"],
-            (iss.get("category") or {}).get("name", ""),
-            iss["status"]["name"],
-            iss["priority"]["name"],
-            iss["subject"],
+            iss.id,
+            iss.category,
+            iss.status,
+            iss.priority,
+            iss.subject,
             start_dt,
             due_dt,
-            iss.get("done_ratio", 0),
+            iss.done_ratio,
         ]
         is_last = row_idx == total_issues - 1
         for col_idx, val in enumerate(row_vals, start=2):
@@ -319,45 +304,30 @@ def generate_monthly_report(
     else:
         start_row = _find_last_non_empty_row(ws) + 1
 
-    # 1. Gather Redmine issues updated during this month
-    issues = client.list_issues(
-        status_id="*",
-        updated_on=f"><{first_day.isoformat()}|{last_day.isoformat()}",
-        sort="updated_on:desc",
-    )
+    # Only what I completed or progressed during this month
+    activity = collect_activity(client, first_day, last_day)
+    completed_ids = {i.id for i in activity.completed}
 
     # Group items by code / category
     grouped: dict[str, list[tuple[str, str]]] = defaultdict(list)
-    for iss in issues:
-        iss_id = iss["id"]
-        subject = iss["subject"].strip()
-        cat = (iss.get("category") or {}).get("name", "")
-        grp = _monthly_group(subject, cat)
-        is_done = iss["status"]["name"] == "Closed" or iss.get("done_ratio", 0) >= 100
-        status_zh = "完成" if is_done else "進行中"
+    for iss in activity.completed + activity.progressed:
+        subject = iss.subject.strip()
+        grp = _monthly_group(subject, iss.category)
+        status_zh = "完成" if iss.id in completed_ids else "進行中"
 
-        # Pull notes written during this month from Redmine journals
-        detail_bits: list[str] = []
-        try:
-            full = client.get_issue(iss_id, include="journals")
-            for j in full.get("journals", []):
-                created = (j.get("created_on") or "")[:10]
-                note = (j.get("notes") or "").strip()
-                if note and first_day.isoformat() <= created <= last_day.isoformat():
-                    detail_bits.append(note.replace("\r\n", " ").replace("\n", " "))
-        except Exception:
-            pass
+        # Notes written during this month (screenshots stripped, one line each)
+        detail_bits = iss.notes_text()
 
         # Drop the leading [tag] from the subject for cleaner monthly summary
         clean_subj = re.sub(r"^\[[^\]]+\]\s*", "", subject)
         if detail_bits:
             summary = f"{clean_subj}：{'；'.join(detail_bits[-2:])}"
         else:
-            summary = f"{clean_subj}（進度 {iss.get('done_ratio', 0)}%）"
+            summary = f"{clean_subj}（進度 {iss.done_ratio}%）"
         grouped[grp].append((summary, status_zh))
 
     if not grouped:
-        raise RuntimeError(f"{y}-{m:02d} 內在 Redmine 查無任何更新紀錄。")
+        raise RuntimeError(f"{y}-{m:02d} 內沒有任何完成或有進展的單號。")
 
     # Order groups: named groups first, Misc & Other last
     group_names = sorted(

@@ -39,6 +39,7 @@ const fs = __importStar(require("fs"));
 const os = __importStar(require("os"));
 const path = __importStar(require("path"));
 const vscode = __importStar(require("vscode"));
+const html_1 = require("./html");
 const redmineClient_1 = require("./redmineClient");
 const types_1 = require("./types");
 const IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp']);
@@ -57,18 +58,6 @@ const FIELD_LABELS = {
     tracker_id: 'Tracker',
     description: '描述',
 };
-function escapeHtml(str) {
-    return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
-function formatTextWithLinks(str) {
-    const escaped = escapeHtml(str);
-    return escaped.replace(/(https?:\/\/[^\s<>"']+)/g, '<a href="$1" data-external="$1">$1</a>');
-}
 function formatBytes(bytes) {
     if (!bytes && bytes !== 0) {
         return '';
@@ -304,7 +293,7 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); 
 <head><meta charset="UTF-8"><style>
 body { font-family: var(--vscode-font-family); color: var(--vscode-errorForeground); padding: 24px; }
 </style></head>
-<body><h3>無法載入 #${issueId}</h3><p>${escapeHtml(msg)}</p></body>
+<body><h3>無法載入 #${issueId}</h3><p>${(0, html_1.escapeHtml)(msg)}</p></body>
 </html>`;
     }
     buildDetailHtml(issue, attachments) {
@@ -317,10 +306,10 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
             doneOptions.sort((a, b) => a - b);
         }
         const statusOptsHtml = statuses
-            .map((s) => `<option value="${escapeHtml(s)}" ${s === issue.status.name ? 'selected' : ''}>${escapeHtml(s)}</option>`)
+            .map((s) => `<option value="${(0, html_1.escapeHtml)(s)}" ${s === issue.status.name ? 'selected' : ''}>${(0, html_1.escapeHtml)(s)}</option>`)
             .join('');
         const priorityOptsHtml = priorities
-            .map((p) => `<option value="${escapeHtml(p)}" ${p === issue.priority.name ? 'selected' : ''}>${escapeHtml(p)}</option>`)
+            .map((p) => `<option value="${(0, html_1.escapeHtml)(p)}" ${p === issue.priority.name ? 'selected' : ''}>${(0, html_1.escapeHtml)(p)}</option>`)
             .join('');
         const doneOptsHtml = doneOptions
             .map((d) => `<option value="${d}" ${d === issue.done_ratio ? 'selected' : ''}>${d}%</option>`)
@@ -334,8 +323,8 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
               ${children
                 .map((ch) => `<button class="child-item" data-child-id="${ch.id}">
                     <span class="child-id">#${ch.id}</span>
-                    <span class="child-tracker">${escapeHtml((ch.tracker && ch.tracker.name) || '')}</span>
-                    <span class="child-subj">${escapeHtml(ch.subject)}</span>
+                    <span class="child-tracker">${(0, html_1.escapeHtml)((ch.tracker && ch.tracker.name) || '')}</span>
+                    <span class="child-subj">${(0, html_1.escapeHtml)(ch.subject)}</span>
                   </button>`)
                 .join('')}
             </div>
@@ -350,10 +339,10 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
                 ? `<div class="img-grid">
                     ${imgAttachments
                     .map((a) => `<div class="img-card">
-                          <img src="${a.dataUri}" alt="${escapeHtml(a.filename)}" class="thumb" data-full="${a.dataUri}" data-name="${escapeHtml(a.filename)}" />
+                          <img src="${a.dataUri}" alt="${(0, html_1.escapeHtml)(a.filename)}" class="thumb" data-full="${a.dataUri}" data-name="${(0, html_1.escapeHtml)(a.filename)}" />
                           <div class="img-meta">
-                            <span class="att-name" title="${escapeHtml(a.filename)}">${escapeHtml(a.filename)}</span>
-                            <button class="link-btn" data-att='${escapeHtml(JSON.stringify({
+                            <span class="att-name" title="${(0, html_1.escapeHtml)(a.filename)}">${(0, html_1.escapeHtml)(a.filename)}</span>
+                            <button class="link-btn" data-att='${(0, html_1.escapeHtml)(JSON.stringify({
                     id: a.id,
                     filename: a.filename,
                     content_url: a.content_url,
@@ -367,9 +356,9 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
                 ? `<div class="file-list">
                     ${fileAttachments
                     .map((a) => `<div class="file-row">
-                          <span class="file-name">${escapeHtml(a.filename)}</span>
+                          <span class="file-name">${(0, html_1.escapeHtml)(a.filename)}</span>
                           <span class="file-size">${formatBytes(a.filesize)}</span>
-                          <button class="secondary-btn small-btn" data-att='${escapeHtml(JSON.stringify({
+                          <button class="secondary-btn small-btn" data-att='${(0, html_1.escapeHtml)(JSON.stringify({
                     id: a.id,
                     filename: a.filename,
                     content_url: a.content_url,
@@ -391,15 +380,15 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
                 const dt = formatDateTime(j.created_on);
                 const details = Array.isArray(j.details) ? j.details : [];
                 const detailBadges = details
-                    .map((d) => `<span class="change-pill">${escapeHtml(formatJournalDetail(d))}</span>`)
+                    .map((d) => `<span class="change-pill">${(0, html_1.escapeHtml)(formatJournalDetail(d))}</span>`)
                     .join('');
                 const noteHtml = j.notes && j.notes.trim()
-                    ? `<div class="journal-note">${formatTextWithLinks(j.notes.trim())}</div>`
+                    ? `<div class="journal-note">${(0, html_1.formatTextWithLinks)(j.notes.trim())}</div>`
                     : '';
                 return `<div class="journal-item">
                 <div class="journal-head">
-                  <span class="journal-author">${escapeHtml(author)}</span>
-                  <span class="journal-date">${escapeHtml(dt)}</span>
+                  <span class="journal-author">${(0, html_1.escapeHtml)(author)}</span>
+                  <span class="journal-date">${(0, html_1.escapeHtml)(dt)}</span>
                 </div>
                 ${detailBadges ? `<div class="journal-changes">${detailBadges}</div>` : ''}
                 ${noteHtml}
@@ -407,7 +396,7 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
             })
                 .join('');
         const descHtml = issue.description && issue.description.trim()
-            ? `<div class="desc-body">${formatTextWithLinks(issue.description.trim())}</div>`
+            ? `<div class="desc-body">${(0, html_1.formatTextWithLinks)(issue.description.trim())}</div>`
             : '<p class="muted">（無描述內容）</p>';
         const catName = (issue.category && issue.category.name) || '-';
         const trackerName = (issue.tracker && issue.tracker.name) || '-';
@@ -656,13 +645,13 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
 <body>
   <div class="topbar">
     <div class="title-wrap">
-      <h1>#${issue.id} ${escapeHtml(issue.subject)}</h1>
+      <h1>#${issue.id} ${(0, html_1.escapeHtml)(issue.subject)}</h1>
       <div class="meta-line">
-        <span>Tracker: ${escapeHtml(trackerName)}</span>
-        <span>分類: ${escapeHtml(catName)}</span>
-        <span>負責人: ${escapeHtml(assignee)}</span>
-        <span>開始日期: ${escapeHtml(issue.start_date || '-')}</span>
-        <span>更新: ${escapeHtml(formatDateTime(issue.updated_on))}</span>
+        <span>Tracker: ${(0, html_1.escapeHtml)(trackerName)}</span>
+        <span>分類: ${(0, html_1.escapeHtml)(catName)}</span>
+        <span>負責人: ${(0, html_1.escapeHtml)(assignee)}</span>
+        <span>開始日期: ${(0, html_1.escapeHtml)(issue.start_date || '-')}</span>
+        <span>更新: ${(0, html_1.escapeHtml)(formatDateTime(issue.updated_on))}</span>
       </div>
     </div>
     <div class="top-actions">
@@ -689,7 +678,7 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
       </div>
       <div class="field">
         <label for="inpDue">預計完成日</label>
-        <input type="date" id="inpDue" value="${escapeHtml(issue.due_date || '')}" />
+        <input type="date" id="inpDue" value="${(0, html_1.escapeHtml)(issue.due_date || '')}" />
       </div>
     </div>
     <div class="field">

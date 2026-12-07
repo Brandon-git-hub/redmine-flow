@@ -4,6 +4,7 @@ import { IssueTreeItem, IssuesTreeProvider } from './issuesTreeProvider';
 import { parseQuickLog } from './logParser';
 import { loadConfig, RedmineClient, todayIso } from './redmineClient';
 import { runMonthlyReport, runWeeklyReport } from './reportRunner';
+import { pickReviewWeek, WeeklyReviewPanel } from './weeklyReview';
 import { RedmineIssue } from './types';
 
 function updateStatusBar(bar: vscode.StatusBarItem, issues: RedmineIssue[]): void {
@@ -66,6 +67,7 @@ export function activate(context: vscode.ExtensionContext): void {
   };
 
   const detailManager = new IssueDetailManager(client, refreshAll);
+  const reviewPanel = new WeeklyReviewPanel(detailManager);
 
   // 0. Open Issue Detail (Webview)
   const cmdOpenDetail = vscode.commands.registerCommand(
@@ -379,6 +381,14 @@ export function activate(context: vscode.ExtensionContext): void {
     }
   });
 
+  // 10. Weekly Review (completed & progressed issues with their notes)
+  const cmdReview = vscode.commands.registerCommand('redmineFlow.weeklyReview', async () => {
+    const monday = await pickReviewWeek();
+    if (monday) {
+      await reviewPanel.show(monday);
+    }
+  });
+
   context.subscriptions.push(
     treeView,
     statusBar,
@@ -393,7 +403,8 @@ export function activate(context: vscode.ExtensionContext): void {
     cmdOpenBrowser,
     cmdBatchClose,
     cmdWeekly,
-    cmdMonthly
+    cmdMonthly,
+    cmdReview
   );
 
   void refreshAll();

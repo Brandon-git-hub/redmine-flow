@@ -41,6 +41,7 @@ const issuesTreeProvider_1 = require("./issuesTreeProvider");
 const logParser_1 = require("./logParser");
 const redmineClient_1 = require("./redmineClient");
 const reportRunner_1 = require("./reportRunner");
+const weeklyReview_1 = require("./weeklyReview");
 function updateStatusBar(bar, issues) {
     const wip = issues.filter((i) => i.status.name === 'In Progress');
     if (wip.length > 0) {
@@ -90,6 +91,7 @@ function activate(context) {
         updateStatusBar(statusBar, issues);
     };
     const detailManager = new issueDetailPanel_1.IssueDetailManager(client, refreshAll);
+    const reviewPanel = new weeklyReview_1.WeeklyReviewPanel(detailManager);
     // 0. Open Issue Detail (Webview)
     const cmdOpenDetail = vscode.commands.registerCommand('redmineFlow.openIssueDetail', async (item) => {
         const issue = await resolveTargetIssue(provider, item);
@@ -351,7 +353,14 @@ function activate(context) {
             vscode.window.showErrorMessage(`產出月報失敗：${err instanceof Error ? err.message : String(err)}`);
         }
     });
-    context.subscriptions.push(treeView, statusBar, cmdOpenDetail, cmdRefresh, cmdFilter, cmdClearFilter, cmdCreate, cmdQuickLog, cmdChangeStatus, cmdQuickClose, cmdOpenBrowser, cmdBatchClose, cmdWeekly, cmdMonthly);
+    // 10. Weekly Review (completed & progressed issues with their notes)
+    const cmdReview = vscode.commands.registerCommand('redmineFlow.weeklyReview', async () => {
+        const monday = await (0, weeklyReview_1.pickReviewWeek)();
+        if (monday) {
+            await reviewPanel.show(monday);
+        }
+    });
+    context.subscriptions.push(treeView, statusBar, cmdOpenDetail, cmdRefresh, cmdFilter, cmdClearFilter, cmdCreate, cmdQuickLog, cmdChangeStatus, cmdQuickClose, cmdOpenBrowser, cmdBatchClose, cmdWeekly, cmdMonthly, cmdReview);
     void refreshAll();
 }
 function deactivate() {

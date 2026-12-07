@@ -40,6 +40,7 @@ class RedmineClient:
             }
         )
         self._meta_cache: dict[str, Any] | None = None
+        self._current_user: dict[str, Any] | None = None
 
     def _request(self, method: str, path: str, **kwargs: Any) -> Any:
         url = f"{self.base_url}{path}"
@@ -143,6 +144,12 @@ class RedmineClient:
             if not batch or offset >= total:
                 break
         return issues
+
+    def get_current_user(self) -> dict[str, Any]:
+        """The user owning the API key."""
+        if self._current_user is None:
+            self._current_user = self._request("GET", "/users/current.json")["user"]
+        return self._current_user
 
     def get_issue(self, issue_id: int, include: str = "journals") -> dict[str, Any]:
         params = {"include": include} if include else {}

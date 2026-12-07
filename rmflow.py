@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
+from activity import collect_activity, to_markdown, week_range
 from config import REDMINE_URL
 from redmine_client import RedmineClient, RedmineError
 from reports import generate_monthly_report, generate_weekly_report
@@ -136,6 +138,22 @@ def cmd_close(client: RedmineClient, args: argparse.Namespace) -> None:
     print(f"已結案 Issue #{args.issue_id} (Closed / 100% / 完成日 {today_str})。")
 
 
+def cmd_review(client: RedmineClient, args: argparse.Namespace) -> None:
+    ref = datetime.strptime(args.date, "%Y-%m-%d").date() if args.date else date.today()
+    ref -= timedelta(weeks=args.prev)
+    monday, sunday = week_range(ref)
+    report = collect_activity(client, monday, sunday)
+    title = f"週回顧 {monday:%Y/%m/%d} – {sunday:%m/%d}（第 {monday.isocalendar()[1]} 週）"
+    markdown = to_markdown(report, title)
+    if args.format == "json":
+        payload = report.to_dict()
+        payload["title"] = title
+        payload["markdown"] = markdown
+        print(json.dumps(payload, ensure_ascii=False))
+    else:
+        print(markdown)
+
+
 def cmd_weekly(client: RedmineClient, args: argparse.Namespace) -> None:
     target = datetime.strptime(args.date, "%Y-%m-%d").date() if args.date else None
     out_path = generate_weekly_report(
@@ -217,6 +235,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_cl.add_argument("-H", "--hours", type=float, help="順便登記工時 (小時)")
     p_cl.add_argument("-a", "--activity", default="Development", help="工時活動")
     p_cl.set_defaults(func=cmd_close)
+
+    # review
+    p_rv = sub.add_parser("review", help="週回顧：列出某週 (週一~週日) 完成與有進展的單號及紀錄")
+    p_rv.add_argument("--date", help="指定週內任一天 YYYY-MM-DD (預設本週)")
+    p_rv.add_argument("--prev", type=int, default=0, help="往前推 N 週 (例: --prev 1 為上週)")
+    p_rv.add_argument("--format", choices=["md", "json"], default="md", help="輸出格式 (預設 md)")
+    p_rv.set_defaults(func=cmd_review)
 
     # weekly
     p_wk = sub.add_parser("weekly", help="產出週報 Excel (保留既有格式與歷史分頁)")

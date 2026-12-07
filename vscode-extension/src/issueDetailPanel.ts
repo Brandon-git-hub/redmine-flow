@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { escapeHtml, formatTextWithLinks } from './html';
 import { loadConfig, RedmineClient, todayIso } from './redmineClient';
 import {
   PRIORITY_IDS,
@@ -63,23 +64,6 @@ const FIELD_LABELS: Record<string, string> = {
   tracker_id: 'Tracker',
   description: '描述',
 };
-
-function escapeHtml(str: unknown): string {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function formatTextWithLinks(str: string): string {
-  const escaped = escapeHtml(str);
-  return escaped.replace(
-    /(https?:\/\/[^\s<>"']+)/g,
-    '<a href="$1" data-external="$1">$1</a>'
-  );
-}
 
 function formatBytes(bytes: number | undefined): string {
   if (!bytes && bytes !== 0) {

@@ -8,7 +8,7 @@ interface RunResult {
   stderr: string;
 }
 
-function runRmFlow(args: string[]): Promise<RunResult> {
+export function runRmFlow(args: string[]): Promise<RunResult> {
   const cfg = loadConfig();
   if (!cfg.rmflowScriptPath) {
     return Promise.reject(
