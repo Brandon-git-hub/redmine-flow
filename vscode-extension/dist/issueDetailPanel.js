@@ -1,445 +1,402 @@
-'use strict';
-
-const crypto = require('crypto');
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
-const vscode = require('vscode');
-const { loadConfig, todayIso } = require('./redmineClient');
-const { PRIORITY_IDS, STATUS_IDS } = require('./types');
-
+"use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.IssueDetailManager = void 0;
+const crypto = __importStar(require("crypto"));
+const fs = __importStar(require("fs"));
+const os = __importStar(require("os"));
+const path = __importStar(require("path"));
+const vscode = __importStar(require("vscode"));
+const redmineClient_1 = require("./redmineClient");
+const types_1 = require("./types");
 const IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp']);
 const MAX_INLINE_IMAGE_BYTES = 8 * 1024 * 1024;
-
-const STATUS_BY_ID = Object.fromEntries(
-  Object.entries(STATUS_IDS).map(([name, id]) => [String(id), name])
-);
-const PRIORITY_BY_ID = Object.fromEntries(
-  Object.entries(PRIORITY_IDS).map(([name, id]) => [String(id), name])
-);
-
+const STATUS_BY_ID = Object.fromEntries(Object.entries(types_1.STATUS_IDS).map(([name, id]) => [String(id), name]));
+const PRIORITY_BY_ID = Object.fromEntries(Object.entries(types_1.PRIORITY_IDS).map(([name, id]) => [String(id), name]));
 const FIELD_LABELS = {
-  status_id: '狀態',
-  priority_id: '優先權',
-  done_ratio: '完成百分比',
-  due_date: '預計完成日',
-  start_date: '開始日期',
-  subject: '主旨',
-  category_id: '分類',
-  assigned_to_id: '指派給',
-  tracker_id: 'Tracker',
-  description: '描述',
+    status_id: '狀態',
+    priority_id: '優先權',
+    done_ratio: '完成百分比',
+    due_date: '預計完成日',
+    start_date: '開始日期',
+    subject: '主旨',
+    category_id: '分類',
+    assigned_to_id: '指派給',
+    tracker_id: 'Tracker',
+    description: '描述',
 };
-
 function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
-
 function formatTextWithLinks(str) {
-  const escaped = escapeHtml(str);
-  return escaped.replace(
-    /(https?:\/\/[^\s<>"']+)/g,
-    '<a href="$1" data-external="$1">$1</a>'
-  );
+    const escaped = escapeHtml(str);
+    return escaped.replace(/(https?:\/\/[^\s<>"']+)/g, '<a href="$1" data-external="$1">$1</a>');
 }
-
 function formatBytes(bytes) {
-  if (!bytes && bytes !== 0) {
-    return '';
-  }
-  if (bytes < 1024) {
-    return `${bytes} B`;
-  }
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`;
-  }
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    if (!bytes && bytes !== 0) {
+        return '';
+    }
+    if (bytes < 1024) {
+        return `${bytes} B`;
+    }
+    if (bytes < 1024 * 1024) {
+        return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
-
 function formatDateTime(iso) {
-  if (!iso) {
-    return '';
-  }
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) {
-    return iso;
-  }
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  return `${y}-${m}-${day} ${hh}:${mm}`;
+    if (!iso) {
+        return '';
+    }
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) {
+        return iso;
+    }
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${y}-${m}-${day} ${hh}:${mm}`;
 }
-
 function formatJournalDetail(d) {
-  if (d.property === 'attachment') {
-    return `新增附件：${d.new_value || d.name}`;
-  }
-  const label = FIELD_LABELS[d.name] || d.name;
-  let oldVal = d.old_value ?? '';
-  let newVal = d.new_value ?? '';
-  if (d.name === 'status_id') {
-    oldVal = STATUS_BY_ID[String(oldVal)] || oldVal;
-    newVal = STATUS_BY_ID[String(newVal)] || newVal;
-  } else if (d.name === 'priority_id') {
-    oldVal = PRIORITY_BY_ID[String(oldVal)] || oldVal;
-    newVal = PRIORITY_BY_ID[String(newVal)] || newVal;
-  } else if (d.name === 'done_ratio') {
-    oldVal = oldVal !== '' ? `${oldVal}%` : '';
-    newVal = newVal !== '' ? `${newVal}%` : '';
-  }
-  if (oldVal && newVal) {
-    return `${label}：${oldVal} → ${newVal}`;
-  }
-  if (newVal) {
-    return `${label} 設為 ${newVal}`;
-  }
-  if (oldVal) {
-    return `${label} 已清除（原 ${oldVal}）`;
-  }
-  return `${label} 已變更`;
+    if (d.property === 'attachment') {
+        return `新增附件：${d.new_value || d.name}`;
+    }
+    const label = FIELD_LABELS[d.name] || d.name;
+    let oldVal = d.old_value ?? '';
+    let newVal = d.new_value ?? '';
+    if (d.name === 'status_id') {
+        oldVal = STATUS_BY_ID[String(oldVal)] || oldVal;
+        newVal = STATUS_BY_ID[String(newVal)] || newVal;
+    }
+    else if (d.name === 'priority_id') {
+        oldVal = PRIORITY_BY_ID[String(oldVal)] || oldVal;
+        newVal = PRIORITY_BY_ID[String(newVal)] || newVal;
+    }
+    else if (d.name === 'done_ratio') {
+        oldVal = oldVal !== '' ? `${oldVal}%` : '';
+        newVal = newVal !== '' ? `${newVal}%` : '';
+    }
+    if (oldVal && newVal) {
+        return `${label}：${oldVal} → ${newVal}`;
+    }
+    if (newVal) {
+        return `${label} 設為 ${newVal}`;
+    }
+    if (oldVal) {
+        return `${label} 已清除（原 ${oldVal}）`;
+    }
+    return `${label} 已變更`;
 }
-
 function isImageAttachment(att) {
-  const ct = String(att.content_type || '').toLowerCase();
-  if (ct.startsWith('image/')) {
-    return true;
-  }
-  const ext = path.extname(att.filename || '').toLowerCase();
-  return IMAGE_EXTS.has(ext);
+    const ct = String(att.content_type || '').toLowerCase();
+    if (ct.startsWith('image/')) {
+        return true;
+    }
+    const ext = path.extname(att.filename || '').toLowerCase();
+    return IMAGE_EXTS.has(ext);
 }
-
 function mimeForAttachment(att) {
-  if (att.content_type) {
-    return att.content_type;
-  }
-  const ext = path.extname(att.filename || '').toLowerCase();
-  if (ext === '.png') {
-    return 'image/png';
-  }
-  if (ext === '.jpg' || ext === '.jpeg') {
-    return 'image/jpeg';
-  }
-  if (ext === '.gif') {
-    return 'image/gif';
-  }
-  if (ext === '.webp') {
-    return 'image/webp';
-  }
-  return 'application/octet-stream';
+    if (att.content_type) {
+        return att.content_type;
+    }
+    const ext = path.extname(att.filename || '').toLowerCase();
+    if (ext === '.png') {
+        return 'image/png';
+    }
+    if (ext === '.jpg' || ext === '.jpeg') {
+        return 'image/jpeg';
+    }
+    if (ext === '.gif') {
+        return 'image/gif';
+    }
+    if (ext === '.webp') {
+        return 'image/webp';
+    }
+    return 'application/octet-stream';
 }
-
 class IssueDetailManager {
-  constructor(client, onIssueUpdated) {
-    this.client = client;
-    this.onIssueUpdated = onIssueUpdated;
-    this.panels = new Map();
-  }
-
-  async openIssue(issueId) {
-    const existing = this.panels.get(issueId);
-    if (existing) {
-      existing.reveal(vscode.ViewColumn.Active);
-      await this.renderPanel(existing, issueId);
-      return;
+    constructor(client, onIssueUpdated) {
+        this.client = client;
+        this.onIssueUpdated = onIssueUpdated;
+        this.panels = new Map();
     }
-
-    const panel = vscode.window.createWebviewPanel(
-      'redmineFlow.issueDetail',
-      `#${issueId} 載入中...`,
-      vscode.ViewColumn.Active,
-      {
-        enableScripts: true,
-        retainContextWhenHidden: true,
-      }
-    );
-
-    this.panels.set(issueId, panel);
-    panel.onDidDispose(() => {
-      this.panels.delete(issueId);
-    });
-
-    panel.webview.onDidReceiveMessage(async (msg) => {
-      await this.handleMessage(panel, issueId, msg);
-    });
-
-    await this.renderPanel(panel, issueId);
-  }
-
-  async handleMessage(panel, issueId, msg) {
-    try {
-      if (msg.type === 'refresh') {
-        await this.renderPanel(panel, issueId);
-        return;
-      }
-
-      if (msg.type === 'openChild') {
-        const childId = Number(msg.issueId);
-        if (childId) {
-          await this.openIssue(childId);
+    async openIssue(issueId) {
+        const existing = this.panels.get(issueId);
+        if (existing) {
+            existing.reveal(vscode.ViewColumn.Active);
+            await this.renderPanel(existing, issueId);
+            return;
         }
-        return;
-      }
-
-      if (msg.type === 'openBrowser') {
-        const cfg = loadConfig();
-        await vscode.env.openExternal(vscode.Uri.parse(`${cfg.url}/issues/${issueId}`));
-        return;
-      }
-
-      if (msg.type === 'openExternal') {
-        if (msg.url) {
-          await vscode.env.openExternal(vscode.Uri.parse(String(msg.url)));
-        }
-        return;
-      }
-
-      if (msg.type === 'downloadAttachment') {
-        const att = msg.attachment;
-        if (!att || !att.content_url) {
-          return;
-        }
-        await vscode.window.withProgress(
-          {
-            location: vscode.ProgressLocation.Notification,
-            title: `正在下載附件：${att.filename}...`,
-            cancellable: false,
-          },
-          async () => {
-            const buf = await this.client.downloadAttachmentBuffer(att.content_url);
-            const dir = path.join(os.tmpdir(), 'redmine-flow-attachments');
-            fs.mkdirSync(dir, { recursive: true });
-            const safeName = String(att.filename || 'file').replace(/[\\/:*?"<>|]/g, '_');
-            const localPath = path.join(dir, `${att.id}_${safeName}`);
-            fs.writeFileSync(localPath, buf);
-            await vscode.env.openExternal(vscode.Uri.file(localPath));
-          }
-        );
-        return;
-      }
-
-      if (msg.type === 'saveUpdate') {
-        const { status, priority, doneRatio, dueDate, notes } = msg.payload || {};
-        await this.client.updateIssue(issueId, {
-          status,
-          priority,
-          doneRatio: Number(doneRatio),
-          dueDate: dueDate ?? '',
-          notes: notes && notes.trim() ? notes.trim() : undefined,
+        const panel = vscode.window.createWebviewPanel('redmineFlow.issueDetail', `#${issueId} 載入中...`, vscode.ViewColumn.Active, {
+            enableScripts: true,
+            retainContextWhenHidden: true,
         });
-        vscode.window.showInformationMessage(`已儲存更新 #${issueId}`);
-        await this.renderPanel(panel, issueId);
-        if (this.onIssueUpdated) {
-          await this.onIssueUpdated();
-        }
-        return;
-      }
-
-      if (msg.type === 'quickClose') {
-        const notes = msg.notes && String(msg.notes).trim() ? String(msg.notes).trim() : undefined;
-        await this.client.updateIssue(issueId, {
-          status: 'Closed',
-          doneRatio: 100,
-          dueDate: todayIso(),
-          notes,
+        this.panels.set(issueId, panel);
+        panel.onDidDispose(() => {
+            this.panels.delete(issueId);
         });
-        vscode.window.showInformationMessage(`已結案 #${issueId} (Closed / 100%)`);
+        panel.webview.onDidReceiveMessage(async (msg) => {
+            await this.handleMessage(panel, issueId, msg);
+        });
         await this.renderPanel(panel, issueId);
-        if (this.onIssueUpdated) {
-          await this.onIssueUpdated();
-        }
-      }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      vscode.window.showErrorMessage(`操作失敗：${message}`);
-      panel.webview.postMessage({ type: 'busy', value: false });
     }
-  }
-
-  async renderPanel(panel, issueId) {
-    panel.webview.html = this.buildLoadingHtml(issueId);
-    try {
-      const issue = await this.client.getIssueDetail(issueId);
-      const shortTitle =
-        issue.subject.length > 24 ? `${issue.subject.slice(0, 24)}…` : issue.subject;
-      panel.title = `#${issue.id} ${shortTitle}`;
-
-      // Fetch inline base64 previews for image attachments
-      const attachments = Array.isArray(issue.attachments) ? issue.attachments : [];
-      const enrichedAttachments = await Promise.all(
-        attachments.map(async (att) => {
-          const isImg = isImageAttachment(att);
-          let dataUri = null;
-          if (isImg && att.content_url && (!att.filesize || att.filesize <= MAX_INLINE_IMAGE_BYTES)) {
-            try {
-              const buf = await this.client.downloadAttachmentBuffer(att.content_url);
-              dataUri = `data:${mimeForAttachment(att)};base64,${buf.toString('base64')}`;
-            } catch {
-              dataUri = null;
+    async handleMessage(panel, issueId, msg) {
+        try {
+            if (msg.type === 'refresh') {
+                await this.renderPanel(panel, issueId);
+                return;
             }
-          }
-          return { ...att, isImg, dataUri };
-        })
-      );
-
-      panel.webview.html = this.buildDetailHtml(issue, enrichedAttachments);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      panel.webview.html = this.buildErrorHtml(issueId, msg);
+            if (msg.type === 'openChild') {
+                const childId = Number(msg.issueId);
+                if (childId) {
+                    await this.openIssue(childId);
+                }
+                return;
+            }
+            if (msg.type === 'openBrowser') {
+                const cfg = (0, redmineClient_1.loadConfig)();
+                await vscode.env.openExternal(vscode.Uri.parse(`${cfg.url}/issues/${issueId}`));
+                return;
+            }
+            if (msg.type === 'openExternal') {
+                if (msg.url) {
+                    await vscode.env.openExternal(vscode.Uri.parse(String(msg.url)));
+                }
+                return;
+            }
+            if (msg.type === 'downloadAttachment') {
+                const att = msg.attachment;
+                if (!att || !att.content_url) {
+                    return;
+                }
+                await vscode.window.withProgress({
+                    location: vscode.ProgressLocation.Notification,
+                    title: `正在下載附件：${att.filename}...`,
+                    cancellable: false,
+                }, async () => {
+                    const buf = await this.client.downloadAttachmentBuffer(att.content_url);
+                    const dir = path.join(os.tmpdir(), 'redmine-flow-attachments');
+                    fs.mkdirSync(dir, { recursive: true });
+                    const safeName = String(att.filename || 'file').replace(/[\\/:*?"<>|]/g, '_');
+                    const localPath = path.join(dir, `${att.id}_${safeName}`);
+                    fs.writeFileSync(localPath, buf);
+                    await vscode.env.openExternal(vscode.Uri.file(localPath));
+                });
+                return;
+            }
+            if (msg.type === 'saveUpdate') {
+                const { status, priority, doneRatio, dueDate, notes } = msg.payload || {};
+                await this.client.updateIssue(issueId, {
+                    status,
+                    priority,
+                    doneRatio: Number(doneRatio),
+                    dueDate: dueDate ?? '',
+                    notes: notes && notes.trim() ? notes.trim() : undefined,
+                });
+                vscode.window.showInformationMessage(`已儲存更新 #${issueId}`);
+                await this.renderPanel(panel, issueId);
+                if (this.onIssueUpdated) {
+                    await this.onIssueUpdated();
+                }
+                return;
+            }
+            if (msg.type === 'quickClose') {
+                const notes = msg.notes && String(msg.notes).trim() ? String(msg.notes).trim() : undefined;
+                await this.client.updateIssue(issueId, {
+                    status: 'Closed',
+                    doneRatio: 100,
+                    dueDate: (0, redmineClient_1.todayIso)(),
+                    notes,
+                });
+                vscode.window.showInformationMessage(`已結案 #${issueId} (Closed / 100%)`);
+                await this.renderPanel(panel, issueId);
+                if (this.onIssueUpdated) {
+                    await this.onIssueUpdated();
+                }
+            }
+        }
+        catch (err) {
+            const message = err instanceof Error ? err.message : String(err);
+            vscode.window.showErrorMessage(`操作失敗：${message}`);
+            panel.webview.postMessage({ type: 'busy', value: false });
+        }
     }
-  }
-
-  buildLoadingHtml(issueId) {
-    return `<!DOCTYPE html>
+    async renderPanel(panel, issueId) {
+        panel.webview.html = this.buildLoadingHtml(issueId);
+        try {
+            const issue = await this.client.getIssueDetail(issueId);
+            const shortTitle = issue.subject.length > 24 ? `${issue.subject.slice(0, 24)}…` : issue.subject;
+            panel.title = `#${issue.id} ${shortTitle}`;
+            // Fetch inline base64 previews for image attachments
+            const attachments = Array.isArray(issue.attachments) ? issue.attachments : [];
+            const enrichedAttachments = await Promise.all(attachments.map(async (att) => {
+                const isImg = isImageAttachment(att);
+                let dataUri = null;
+                if (isImg && att.content_url && (!att.filesize || att.filesize <= MAX_INLINE_IMAGE_BYTES)) {
+                    try {
+                        const buf = await this.client.downloadAttachmentBuffer(att.content_url);
+                        dataUri = `data:${mimeForAttachment(att)};base64,${buf.toString('base64')}`;
+                    }
+                    catch {
+                        dataUri = null;
+                    }
+                }
+                return { ...att, isImg, dataUri };
+            }));
+            panel.webview.html = this.buildDetailHtml(issue, enrichedAttachments);
+        }
+        catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            panel.webview.html = this.buildErrorHtml(issueId, msg);
+        }
+    }
+    buildLoadingHtml(issueId) {
+        return `<!DOCTYPE html>
 <html lang="zh-Hant">
 <head><meta charset="UTF-8"><style>
 body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); padding: 24px; }
 </style></head>
 <body><p>正在載入 #${issueId} 詳細資料...</p></body>
 </html>`;
-  }
-
-  buildErrorHtml(issueId, msg) {
-    return `<!DOCTYPE html>
+    }
+    buildErrorHtml(issueId, msg) {
+        return `<!DOCTYPE html>
 <html lang="zh-Hant">
 <head><meta charset="UTF-8"><style>
 body { font-family: var(--vscode-font-family); color: var(--vscode-errorForeground); padding: 24px; }
 </style></head>
 <body><h3>無法載入 #${issueId}</h3><p>${escapeHtml(msg)}</p></body>
 </html>`;
-  }
-
-  buildDetailHtml(issue, attachments) {
-    const nonce = crypto.randomBytes(16).toString('hex');
-    const statuses = Object.keys(STATUS_IDS);
-    const priorities = Object.keys(PRIORITY_IDS);
-    const doneOptions = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
-    if (!doneOptions.includes(issue.done_ratio)) {
-      doneOptions.push(issue.done_ratio);
-      doneOptions.sort((a, b) => a - b);
     }
-
-    const statusOptsHtml = statuses
-      .map(
-        (s) =>
-          `<option value="${escapeHtml(s)}" ${s === issue.status.name ? 'selected' : ''}>${escapeHtml(s)}</option>`
-      )
-      .join('');
-
-    const priorityOptsHtml = priorities
-      .map(
-        (p) =>
-          `<option value="${escapeHtml(p)}" ${p === issue.priority.name ? 'selected' : ''}>${escapeHtml(p)}</option>`
-      )
-      .join('');
-
-    const doneOptsHtml = doneOptions
-      .map(
-        (d) =>
-          `<option value="${d}" ${d === issue.done_ratio ? 'selected' : ''}>${d}%</option>`
-      )
-      .join('');
-
-    const children = Array.isArray(issue.children) ? issue.children : [];
-    const childrenHtml =
-      children.length === 0
-        ? ''
-        : `<section class="card">
+    buildDetailHtml(issue, attachments) {
+        const nonce = crypto.randomBytes(16).toString('hex');
+        const statuses = Object.keys(types_1.STATUS_IDS);
+        const priorities = Object.keys(types_1.PRIORITY_IDS);
+        const doneOptions = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+        if (!doneOptions.includes(issue.done_ratio)) {
+            doneOptions.push(issue.done_ratio);
+            doneOptions.sort((a, b) => a - b);
+        }
+        const statusOptsHtml = statuses
+            .map((s) => `<option value="${escapeHtml(s)}" ${s === issue.status.name ? 'selected' : ''}>${escapeHtml(s)}</option>`)
+            .join('');
+        const priorityOptsHtml = priorities
+            .map((p) => `<option value="${escapeHtml(p)}" ${p === issue.priority.name ? 'selected' : ''}>${escapeHtml(p)}</option>`)
+            .join('');
+        const doneOptsHtml = doneOptions
+            .map((d) => `<option value="${d}" ${d === issue.done_ratio ? 'selected' : ''}>${d}%</option>`)
+            .join('');
+        const children = Array.isArray(issue.children) ? issue.children : [];
+        const childrenHtml = children.length === 0
+            ? ''
+            : `<section class="card">
             <div class="section-title">子議題 (${children.length})</div>
             <div class="children-list">
               ${children
-                .map(
-                  (ch) => `<button class="child-item" data-child-id="${ch.id}">
+                .map((ch) => `<button class="child-item" data-child-id="${ch.id}">
                     <span class="child-id">#${ch.id}</span>
                     <span class="child-tracker">${escapeHtml((ch.tracker && ch.tracker.name) || '')}</span>
                     <span class="child-subj">${escapeHtml(ch.subject)}</span>
-                  </button>`
-                )
+                  </button>`)
                 .join('')}
             </div>
           </section>`;
-
-    const imgAttachments = attachments.filter((a) => a.isImg && a.dataUri);
-    const fileAttachments = attachments.filter((a) => !a.isImg || !a.dataUri);
-
-    const attachmentsHtml =
-      attachments.length === 0
-        ? ''
-        : `<section class="card">
+        const imgAttachments = attachments.filter((a) => a.isImg && a.dataUri);
+        const fileAttachments = attachments.filter((a) => !a.isImg || !a.dataUri);
+        const attachmentsHtml = attachments.length === 0
+            ? ''
+            : `<section class="card">
             <div class="section-title">附件 (${attachments.length})</div>
-            ${
-              imgAttachments.length > 0
+            ${imgAttachments.length > 0
                 ? `<div class="img-grid">
                     ${imgAttachments
-                      .map(
-                        (a) => `<div class="img-card">
+                    .map((a) => `<div class="img-card">
                           <img src="${a.dataUri}" alt="${escapeHtml(a.filename)}" class="thumb" data-full="${a.dataUri}" data-name="${escapeHtml(a.filename)}" />
                           <div class="img-meta">
                             <span class="att-name" title="${escapeHtml(a.filename)}">${escapeHtml(a.filename)}</span>
-                            <button class="link-btn" data-att='${escapeHtml(
-                              JSON.stringify({
-                                id: a.id,
-                                filename: a.filename,
-                                content_url: a.content_url,
-                              })
-                            )}'>開啟</button>
+                            <button class="link-btn" data-att='${escapeHtml(JSON.stringify({
+                    id: a.id,
+                    filename: a.filename,
+                    content_url: a.content_url,
+                }))}'>開啟</button>
                           </div>
-                        </div>`
-                      )
-                      .join('')}
+                        </div>`)
+                    .join('')}
                   </div>`
-                : ''
-            }
-            ${
-              fileAttachments.length > 0
+                : ''}
+            ${fileAttachments.length > 0
                 ? `<div class="file-list">
                     ${fileAttachments
-                      .map(
-                        (a) => `<div class="file-row">
+                    .map((a) => `<div class="file-row">
                           <span class="file-name">${escapeHtml(a.filename)}</span>
                           <span class="file-size">${formatBytes(a.filesize)}</span>
-                          <button class="secondary-btn small-btn" data-att='${escapeHtml(
-                            JSON.stringify({
-                              id: a.id,
-                              filename: a.filename,
-                              content_url: a.content_url,
-                            })
-                          )}'>下載並開啟</button>
-                        </div>`
-                      )
-                      .join('')}
+                          <button class="secondary-btn small-btn" data-att='${escapeHtml(JSON.stringify({
+                    id: a.id,
+                    filename: a.filename,
+                    content_url: a.content_url,
+                }))}'>下載並開啟</button>
+                        </div>`)
+                    .join('')}
                   </div>`
-                : ''
-            }
+                : ''}
           </section>`;
-
-    const journals = (Array.isArray(issue.journals) ? issue.journals : [])
-      .filter((j) => (j.notes && j.notes.trim()) || (j.details && j.details.length > 0))
-      .slice()
-      .reverse();
-
-    const journalsHtml =
-      journals.length === 0
-        ? '<p class="muted">目前尚無歷史留言或變更紀錄。</p>'
-        : journals
-            .map((j) => {
-              const author = (j.user && j.user.name) || 'Unknown';
-              const dt = formatDateTime(j.created_on);
-              const details = Array.isArray(j.details) ? j.details : [];
-              const detailBadges = details
-                .map((d) => `<span class="change-pill">${escapeHtml(formatJournalDetail(d))}</span>`)
-                .join('');
-              const noteHtml =
-                j.notes && j.notes.trim()
-                  ? `<div class="journal-note">${formatTextWithLinks(j.notes.trim())}</div>`
-                  : '';
-              return `<div class="journal-item">
+        const journals = (Array.isArray(issue.journals) ? issue.journals : [])
+            .filter((j) => (j.notes && j.notes.trim()) || (j.details && j.details.length > 0))
+            .slice()
+            .reverse();
+        const journalsHtml = journals.length === 0
+            ? '<p class="muted">目前尚無歷史留言或變更紀錄。</p>'
+            : journals
+                .map((j) => {
+                const author = (j.user && j.user.name) || 'Unknown';
+                const dt = formatDateTime(j.created_on);
+                const details = Array.isArray(j.details) ? j.details : [];
+                const detailBadges = details
+                    .map((d) => `<span class="change-pill">${escapeHtml(formatJournalDetail(d))}</span>`)
+                    .join('');
+                const noteHtml = j.notes && j.notes.trim()
+                    ? `<div class="journal-note">${formatTextWithLinks(j.notes.trim())}</div>`
+                    : '';
+                return `<div class="journal-item">
                 <div class="journal-head">
                   <span class="journal-author">${escapeHtml(author)}</span>
                   <span class="journal-date">${escapeHtml(dt)}</span>
@@ -448,18 +405,14 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
                 ${noteHtml}
               </div>`;
             })
-            .join('');
-
-    const descHtml =
-      issue.description && issue.description.trim()
-        ? `<div class="desc-body">${formatTextWithLinks(issue.description.trim())}</div>`
-        : '<p class="muted">（無描述內容）</p>';
-
-    const catName = (issue.category && issue.category.name) || '-';
-    const trackerName = (issue.tracker && issue.tracker.name) || '-';
-    const assignee = (issue.assigned_to && issue.assigned_to.name) || '-';
-
-    return `<!DOCTYPE html>
+                .join('');
+        const descHtml = issue.description && issue.description.trim()
+            ? `<div class="desc-body">${formatTextWithLinks(issue.description.trim())}</div>`
+            : '<p class="muted">（無描述內容）</p>';
+        const catName = (issue.category && issue.category.name) || '-';
+        const trackerName = (issue.tracker && issue.tracker.name) || '-';
+        const assignee = (issue.assigned_to && issue.assigned_to.name) || '-';
+        return `<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8" />
@@ -859,7 +812,6 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
   </script>
 </body>
 </html>`;
-  }
+    }
 }
-
-module.exports = { IssueDetailManager };
+exports.IssueDetailManager = IssueDetailManager;

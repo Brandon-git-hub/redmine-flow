@@ -5,6 +5,7 @@ import {
   ProjectMeta,
   RedmineConfig,
   RedmineIssue,
+  RedmineIssueDetail,
   STATUS_IDS,
 } from './types';
 
@@ -126,6 +127,28 @@ export class RedmineClient {
     return issues;
   }
 
+  public async getIssueDetail(issueId: number): Promise<RedmineIssueDetail> {
+    const data = await this.request<{ issue: RedmineIssueDetail }>(
+      'GET',
+      `/issues/${issueId}.json?include=journals,attachments,children`
+    );
+    return data.issue;
+  }
+
+  public async downloadAttachmentBuffer(contentUrl: string): Promise<Buffer> {
+    const cfg = this.getConfigOrThrow();
+    const res = await fetch(contentUrl, {
+      method: 'GET',
+      headers: {
+        'X-Redmine-API-Key': cfg.apiKey,
+      },
+    });
+    if (!res.ok) {
+      throw new Error(`下載附件失敗 [${res.status}]`);
+    }
+    return Buffer.from(await res.arrayBuffer());
+  }
+
   public async createIssue(params: {
     subject: string;
     trackerId: number;
@@ -142,8 +165,10 @@ export class RedmineClient {
       priority_id: PRIORITY_IDS[params.priorityName] ?? 2,
       start_date: todayIso(),
       done_ratio: 0,
-      assigned_to_id: cfg.userId,
     };
+    if (cfg.userId > 0) {
+      payload.assigned_to_id = cfg.userId;
+    }
     if (params.categoryId !== undefined) {
       payload.category_id = params.categoryId;
     }
@@ -161,8 +186,10 @@ export class RedmineClient {
     issueId: number,
     updates: {
       status?: string;
+      priority?: string;
       doneRatio?: number;
       notes?: string;
+      /** '' clears the due date; undefined leaves it unchanged. */
       dueDate?: string;
     }
   ): Promise<void> {
@@ -170,13 +197,16 @@ export class RedmineClient {
     if (updates.status && updates.status in STATUS_IDS) {
       payload.status_id = STATUS_IDS[updates.status];
     }
+    if (updates.priority && updates.priority in PRIORITY_IDS) {
+      payload.priority_id = PRIORITY_IDS[updates.priority];
+    }
     if (updates.doneRatio !== undefined) {
       payload.done_ratio = Math.max(0, Math.min(100, updates.doneRatio));
     }
     if (updates.notes) {
       payload.notes = updates.notes;
     }
-    if (updates.dueDate) {
+    if (updates.dueDate !== undefined) {
       payload.due_date = updates.dueDate;
     }
     if (Object.keys(payload).length === 0) {

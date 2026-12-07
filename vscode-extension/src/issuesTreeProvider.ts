@@ -62,12 +62,12 @@ export class IssueTreeItem extends vscode.TreeItem {
     if (issue.due_date) {
       md.appendMarkdown(`- 完成日期：${issue.due_date}\n`);
     }
-    md.appendMarkdown(`- 最後更新：${issue.updated_on.slice(0, 10)}\n`);
+    md.appendMarkdown(`- 最後更新：${String(issue.updated_on || '').slice(0, 10)}\n`);
     this.tooltip = md;
 
     this.command = {
-      command: 'redmineFlow.quickLog',
-      title: 'Quick Log Progress / Time',
+      command: 'redmineFlow.openIssueDetail',
+      title: 'Open Issue Detail',
       arguments: [this],
     };
   }
@@ -109,7 +109,7 @@ export class IssuesTreeProvider implements vscode.TreeDataProvider<FlowTreeNode>
   }
 
   public setFilter(query: string): void {
-    this.filterQuery = query.trim();
+    this.filterQuery = String(query || '').trim();
     vscode.commands.executeCommand('setContext', 'redmineFlow.hasFilter', this.filterQuery.length > 0);
     this.onDidChangeTreeDataEmitter.fire();
   }
@@ -160,7 +160,7 @@ export class IssuesTreeProvider implements vscode.TreeDataProvider<FlowTreeNode>
           if (pa !== pb) {
             return pa - pb;
           }
-          return b.updated_on.localeCompare(a.updated_on);
+          return String(b.updated_on || '').localeCompare(String(a.updated_on || ''));
         });
         nodes.push(new StatusGroupItem(statusName, list));
       }

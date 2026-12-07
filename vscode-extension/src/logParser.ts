@@ -29,7 +29,7 @@ const ACTIVITY_TAGS: Record<string, string> = {
  *   "1h 驗證全部通過 +close"
  */
 export function parseQuickLog(raw: string): ParsedQuickLog {
-  const trimmed = raw.trim();
+  const trimmed = String(raw || '').trim();
 
   let hours: number | undefined;
   const hMatch = HOURS_RE.exec(trimmed);

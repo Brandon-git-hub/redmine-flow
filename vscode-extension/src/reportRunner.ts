@@ -10,6 +10,11 @@ interface RunResult {
 
 function runRmFlow(args: string[]): Promise<RunResult> {
   const cfg = loadConfig();
+  if (!cfg.rmflowScriptPath) {
+    return Promise.reject(
+      new Error('請先在 VSCode 設定 redmineFlow.rmflowScriptPath（指向 rmflow.py 路徑）。')
+    );
+  }
   return new Promise((resolve, reject) => {
     execFile(
       cfg.pythonPath,
@@ -47,7 +52,7 @@ function extractPath(stdout: string, prefix: string): string | undefined {
 export async function runWeeklyReport(): Promise<void> {
   const cfg = loadConfig();
   const args = ['weekly', '--overwrite'];
-  for (const st of cfg.weeklyExcludeStatuses) {
+  for (const st of cfg.weeklyExcludeStatuses || []) {
     args.push('--exclude-status', st);
   }
 

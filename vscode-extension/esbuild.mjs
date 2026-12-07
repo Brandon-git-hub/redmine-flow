@@ -1,6 +1,10 @@
 import * as esbuild from 'esbuild';
+import { rmSync } from 'fs';
 
 const watch = process.argv.includes('--watch');
+
+// dist/ is generated from src/ only: clear it so no stale per-file JS is left beside the bundle.
+rmSync('dist', { recursive: true, force: true });
 
 const ctx = await esbuild.context({
   entryPoints: ['src/extension.ts'],

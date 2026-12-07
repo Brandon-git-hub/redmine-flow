@@ -22,6 +22,44 @@ export interface RedmineIssue {
   closed_on?: string;
 }
 
+export interface RedmineAttachment {
+  id: number;
+  filename: string;
+  filesize?: number;
+  content_type?: string;
+  content_url?: string;
+  description?: string;
+  author?: IdName;
+  created_on?: string;
+}
+
+export interface RedmineJournalDetail {
+  property: string;
+  name: string;
+  old_value?: string | null;
+  new_value?: string | null;
+}
+
+export interface RedmineJournal {
+  id: number;
+  user?: IdName;
+  notes?: string;
+  created_on: string;
+  details?: RedmineJournalDetail[];
+}
+
+export interface RedmineChildIssue {
+  id: number;
+  tracker?: IdName;
+  subject: string;
+}
+
+export interface RedmineIssueDetail extends RedmineIssue {
+  journals?: RedmineJournal[];
+  attachments?: RedmineAttachment[];
+  children?: RedmineChildIssue[];
+}
+
 export interface ProjectMeta {
   id: number;
   name: string;

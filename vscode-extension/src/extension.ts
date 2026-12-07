@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { IssueDetailManager } from './issueDetailPanel';
 import { IssueTreeItem, IssuesTreeProvider } from './issuesTreeProvider';
 import { parseQuickLog } from './logParser';
 import { loadConfig, RedmineClient, todayIso } from './redmineClient';
@@ -65,6 +66,20 @@ export function activate(context: vscode.ExtensionContext): void {
     const issues = await provider.refresh();
     updateStatusBar(statusBar, issues);
   };
+
+  const detailManager = new IssueDetailManager(client, refreshAll);
+
+  // 0. Open Issue Detail (Webview)
+  const cmdOpenDetail = vscode.commands.registerCommand(
+    'redmineFlow.openIssueDetail',
+    async (item?: IssueTreeItem) => {
+      const issue = await resolveTargetIssue(provider, item);
+      if (!issue) {
+        return;
+      }
+      await detailManager.openIssue(issue.id);
+    }
+  );
 
   // Refresh when settings change
   context.subscriptions.push(
@@ -265,19 +280,25 @@ export function activate(context: vscode.ExtensionContext): void {
 
       try {
         const parsed = confirm.trim() ? parseQuickLog(confirm) : undefined;
+        let noteText = parsed?.note;
         if (parsed?.hours !== undefined) {
-          await client.logTime({
-            issueId: issue.id,
-            hours: parsed.hours,
-            activityName: parsed.activity,
-            comments: parsed.note,
-          });
+          try {
+            await client.logTime({
+              issueId: issue.id,
+              hours: parsed.hours,
+              activityName: parsed.activity,
+              comments: parsed.note,
+            });
+          } catch {
+            // time_tracking module may be disabled; fall back to recording hours in notes
+            noteText = `[${parsed.hours}h] ${parsed.note}`;
+          }
         }
         await client.updateIssue(issue.id, {
           status: 'Closed',
           doneRatio: 100,
           dueDate: todayIso(),
-          notes: parsed?.note,
+          notes: noteText,
         });
         vscode.window.showInformationMessage(`已結案 #${issue.id} (Closed / 100%)`);
         await refreshAll();
@@ -353,6 +374,10 @@ export function activate(context: vscode.ExtensionContext): void {
       return;
     }
     const cfg = loadConfig();
+    if (!cfg.memoFilePath) {
+      vscode.window.showErrorMessage('請先在 VSCode 設定 redmineFlow.memoFilePath。');
+      return;
+    }
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, '0');
     const mm = String(now.getMinutes()).padStart(2, '0');
@@ -383,6 +408,7 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     treeView,
     statusBar,
+    cmdOpenDetail,
     cmdRefresh,
     cmdFilter,
     cmdClearFilter,
