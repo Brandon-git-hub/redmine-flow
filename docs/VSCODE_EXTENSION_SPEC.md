@@ -54,7 +54,7 @@
 - **重新整理 (`↻`)**：重新拉取 Redmine 最新清單。
 - **篩選 (`filter`)**：即時過濾清單。
 - **產週報 / 產月報**：呼叫 `rmflow.py` 產出 Excel，完成後提供通知按鈕直接開啟檔案／資料夾（月報同時於 VSCode 開啟 Markdown 草稿）。
-- **延伸選單 (`...`)**：批次結案所有 100% 未關閉單號、記錄無單號工作備忘。
+- **延伸選單 (`...`)**：批次結案所有 100% 未關閉單號。
 
 ### 3.3 Issue 詳情分頁（Webview Panel，v0.2.0+）
 - 點擊左側單號開啟（或聚焦）專屬詳情分頁，透過 `GET /issues/{id}.json?include=journals,attachments,children` 載入：
@@ -81,7 +81,6 @@
   "redmineFlow.defaultActivity": "Development",
   "redmineFlow.pythonPath": "python",
   "redmineFlow.rmflowScriptPath": "",
-  "redmineFlow.memoFilePath": "",
   "redmineFlow.weeklyExcludeStatuses": []
 }
 ```

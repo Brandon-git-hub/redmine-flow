@@ -20,7 +20,6 @@ from config import (
     TEMPLATE_DIR,
     WEEKLY_PREFIX,
 )
-from jrnl_sync import fetch_jrnl_entries, parse_entry
 from redmine_client import RedmineClient
 
 GROUP_PATTERN = re.compile(
@@ -327,18 +326,6 @@ def generate_monthly_report(
         sort="updated_on:desc",
     )
 
-    # 2. Gather jrnl entries during this month
-    jrnl_raw = fetch_jrnl_entries(first_day.isoformat(), last_day.isoformat())
-    jrnl_by_issue: dict[int, list[str]] = defaultdict(list)
-    jrnl_standalone: list[tuple[str, str]] = []
-    for raw in jrnl_raw:
-        parsed = parse_entry(raw)
-        if parsed.issue_id:
-            jrnl_by_issue[parsed.issue_id].append(f"[{parsed.spent_on}] {parsed.note}")
-        else:
-            grp = _monthly_group(parsed.note, "Other")
-            jrnl_standalone.append((grp, parsed.note))
-
     # Group items by code / category
     grouped: dict[str, list[tuple[str, str]]] = defaultdict(list)
     for iss in issues:
@@ -361,9 +348,6 @@ def generate_monthly_report(
         except Exception:
             pass
 
-        if iss_id in jrnl_by_issue:
-            detail_bits.extend(jrnl_by_issue[iss_id])
-
         # Drop the leading [tag] from the subject for cleaner monthly summary
         clean_subj = re.sub(r"^\[[^\]]+\]\s*", "", subject)
         if detail_bits:
@@ -372,11 +356,8 @@ def generate_monthly_report(
             summary = f"{clean_subj}（進度 {iss.get('done_ratio', 0)}%）"
         grouped[grp].append((summary, status_zh))
 
-    for grp, note in jrnl_standalone:
-        grouped[grp].append((note, "完成"))
-
     if not grouped:
-        raise RuntimeError(f"{y}-{m:02d} 內在 Redmine 與 jrnl 皆查無任何更新紀錄。")
+        raise RuntimeError(f"{y}-{m:02d} 內在 Redmine 查無任何更新紀錄。")
 
     # Order groups: named groups first, Misc & Other last
     group_names = sorted(

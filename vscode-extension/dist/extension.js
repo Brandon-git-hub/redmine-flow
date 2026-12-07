@@ -35,8 +35,6 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.activate = activate;
 exports.deactivate = deactivate;
-const fs = __importStar(require("fs"));
-const path = __importStar(require("path"));
 const vscode = __importStar(require("vscode"));
 const issueDetailPanel_1 = require("./issueDetailPanel");
 const issuesTreeProvider_1 = require("./issuesTreeProvider");
@@ -336,29 +334,7 @@ function activate(context) {
         vscode.window.showInformationMessage(`已批次結案 ${ok} / ${picked.length} 筆單號。`);
         await refreshAll();
     });
-    // 9. Quick Work Memo (saved to local journal.txt for Monthly Report)
-    const cmdQuickMemo = vscode.commands.registerCommand('redmineFlow.quickMemo', async () => {
-        const text = await vscode.window.showInputBox({
-            prompt: '記錄無 Redmine 單號的會議或雜項（將自動收錄至月底月報草稿）',
-            placeHolder: '例：與團隊討論下一階段規格與時程',
-        });
-        if (!text?.trim()) {
-            return;
-        }
-        const cfg = (0, redmineClient_1.loadConfig)();
-        if (!cfg.memoFilePath) {
-            vscode.window.showErrorMessage('請先在 VSCode 設定 redmineFlow.memoFilePath。');
-            return;
-        }
-        const now = new Date();
-        const hh = String(now.getHours()).padStart(2, '0');
-        const mm = String(now.getMinutes()).padStart(2, '0');
-        const entry = `\n[${(0, redmineClient_1.todayIso)()} ${hh}:${mm}] ${text.trim()}\n`;
-        fs.mkdirSync(path.dirname(cfg.memoFilePath), { recursive: true });
-        fs.appendFileSync(cfg.memoFilePath, entry, 'utf-8');
-        vscode.window.showInformationMessage('已寫入工作備忘（月底產月報時會自動彙整）。');
-    });
-    // 10. Generate Weekly / Monthly Reports
+    // 9. Generate Weekly / Monthly Reports
     const cmdWeekly = vscode.commands.registerCommand('redmineFlow.generateWeekly', async () => {
         try {
             await (0, reportRunner_1.runWeeklyReport)();
@@ -375,7 +351,7 @@ function activate(context) {
             vscode.window.showErrorMessage(`產出月報失敗：${err instanceof Error ? err.message : String(err)}`);
         }
     });
-    context.subscriptions.push(treeView, statusBar, cmdOpenDetail, cmdRefresh, cmdFilter, cmdClearFilter, cmdCreate, cmdQuickLog, cmdChangeStatus, cmdQuickClose, cmdOpenBrowser, cmdBatchClose, cmdQuickMemo, cmdWeekly, cmdMonthly);
+    context.subscriptions.push(treeView, statusBar, cmdOpenDetail, cmdRefresh, cmdFilter, cmdClearFilter, cmdCreate, cmdQuickLog, cmdChangeStatus, cmdQuickClose, cmdOpenBrowser, cmdBatchClose, cmdWeekly, cmdMonthly);
     void refreshAll();
 }
 function deactivate() {

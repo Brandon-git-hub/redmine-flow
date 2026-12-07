@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unified CLI for Redmine + jrnl + Weekly/Monthly Excel Reports."""
+"""Unified CLI for Redmine issues + Weekly/Monthly Excel Reports."""
 from __future__ import annotations
 
 import argparse
@@ -7,7 +7,6 @@ import sys
 from datetime import date, datetime
 
 from config import REDMINE_URL
-from jrnl_sync import resolve_date_range, sync_jrnl_to_redmine
 from redmine_client import RedmineClient, RedmineError
 from reports import generate_monthly_report, generate_weekly_report
 
@@ -137,22 +136,6 @@ def cmd_close(client: RedmineClient, args: argparse.Namespace) -> None:
     print(f"已結案 Issue #{args.issue_id} (Closed / 100% / 完成日 {today_str})。")
 
 
-def cmd_sync(client: RedmineClient, args: argparse.Namespace) -> None:
-    f_date, t_date = resolve_date_range(
-        today=args.today,
-        week=args.week,
-        from_date=args.from_date,
-        to_date=args.to_date,
-    )
-    sync_jrnl_to_redmine(
-        client=client,
-        from_date=f_date,
-        to_date=t_date,
-        apply=args.apply,
-        force=args.force,
-    )
-
-
 def cmd_weekly(client: RedmineClient, args: argparse.Namespace) -> None:
     target = datetime.strptime(args.date, "%Y-%m-%d").date() if args.date else None
     out_path = generate_weekly_report(
@@ -186,7 +169,7 @@ def cmd_monthly(client: RedmineClient, args: argparse.Namespace) -> None:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="rmflow",
-        description="Redmine + jrnl 免開網頁填單與週月報自動產出工具",
+        description="Redmine 免開網頁填單與週月報自動產出工具",
     )
     sub = p.add_subparsers(dest="command", required=True)
 
@@ -234,16 +217,6 @@ def build_parser() -> argparse.ArgumentParser:
     p_cl.add_argument("-H", "--hours", type=float, help="順便登記工時 (小時)")
     p_cl.add_argument("-a", "--activity", default="Development", help="工時活動")
     p_cl.set_defaults(func=cmd_close)
-
-    # sync
-    p_sy = sub.add_parser("sync", help="將 jrnl 紀錄同步至 Redmine")
-    p_sy.add_argument("--today", action="store_true", help="同步今天 (預設)")
-    p_sy.add_argument("--week", action="store_true", help="同步本週 (週一至今)")
-    p_sy.add_argument("--from", dest="from_date", help="起始日期 YYYY-MM-DD")
-    p_sy.add_argument("--to", dest="to_date", help="結束日期 YYYY-MM-DD")
-    p_sy.add_argument("--apply", action="store_true", help="實際寫入 Redmine (未加此參數僅預覽)")
-    p_sy.add_argument("--force", action="store_true", help="忽略已同步紀錄強制重送")
-    p_sy.set_defaults(func=cmd_sync)
 
     # weekly
     p_wk = sub.add_parser("weekly", help="產出週報 Excel (保留既有格式與歷史分頁)")

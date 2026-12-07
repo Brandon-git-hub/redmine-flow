@@ -108,12 +108,6 @@
         "title": "Batch Close 100% Issues",
         "category": "Redmine Flow",
         "icon": "$(checklist)"
-      },
-      {
-        "command": "redmineFlow.quickMemo",
-        "title": "Quick Work Memo (for Monthly Report)",
-        "category": "Redmine Flow",
-        "icon": "$(note)"
       }
     ],
     "menus": {
@@ -152,11 +146,6 @@
           "command": "redmineFlow.batchCloseDone",
           "when": "view == redmineFlow.issuesView",
           "group": "1_tools@1"
-        },
-        {
-          "command": "redmineFlow.quickMemo",
-          "when": "view == redmineFlow.issuesView",
-          "group": "1_tools@2"
         }
       ],
       "view/item/context": [
@@ -238,11 +227,6 @@
           "type": "string",
           "default": "",
           "description": "Full path to rmflow.py."
-        },
-        "redmineFlow.memoFilePath": {
-          "type": "string",
-          "default": "",
-          "description": "Local journal/memo file path for non-issue work notes."
         },
         "redmineFlow.weeklyExcludeStatuses": {
           "type": "array",

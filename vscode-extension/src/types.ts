@@ -85,7 +85,6 @@ export interface RedmineConfig {
   defaultActivity: string;
   pythonPath: string;
   rmflowScriptPath: string;
-  memoFilePath: string;
   weeklyExcludeStatuses: string[];
 }
 

@@ -5,7 +5,6 @@ import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / "data"
 ENV_FILE = BASE_DIR / ".env"
 
 
@@ -38,8 +37,6 @@ TEMPLATE_DIR = Path(get_env("TEMPLATE_DIR", str(BASE_DIR / "templates")))
 OUTPUT_DIR = Path(get_env("OUTPUT_DIR", str(BASE_DIR / "reports")))
 WEEKLY_PREFIX = get_env("WEEKLY_PREFIX", "WeeklyReport_")
 MONTHLY_PREFIX = get_env("MONTHLY_PREFIX", "MonthlyReport_")
-
-SYNC_STATE_FILE = DATA_DIR / "synced.json"
 
 # Standard status & priority maps (adjust to match your Redmine instance)
 STATUS_MAP = {

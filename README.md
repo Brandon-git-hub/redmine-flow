@@ -26,7 +26,7 @@
 提供單一側邊欄面板整合所有日常操作：
 - **狀態分組側邊欄**：依 `In Progress` → `To Do` → `Pending` → `Suspend` 分組，支援關鍵字篩選與狀態列顯示進行中單號。
 - **Issue 詳情分頁（Webview）**：點擊單號開啟詳情頁，檢視描述、子議題、附件與圖片預覽、歷史留言，並直接編輯狀態、優先權、進度、預計完成日與送出留言。
-- **快捷按鈕**：開新單 (`+`)、重整 (`↻`)、篩選、一鍵產出週報／月報 Excel、批次結案 100% 單、隨手雜記。
+- **快捷按鈕**：開新單 (`+`)、重整 (`↻`)、篩選、一鍵產出週報／月報 Excel、批次結案 100% 單。
 
 ### 打包與本機安裝（免 npm 亦可直接部署）
 ```powershell
@@ -47,22 +47,7 @@ cd vscode-extension
 
 ---
 
-## 2. 終端機 CLI 與 `jrnl` 工作流（選配）
-
-### 日常隨手記（`jrnl`）
-```powershell
-jrnl 1001 2h 完成模組 A 驗證 80% +wip
-jrnl 1002 1.5h 分析通訊時序問題 +design
-jrnl 1001 1h 已完成整合測試 +close
-jrnl 內部討論下階段規格需求   # 無單號：不同步 Redmine，但會收錄進月報草稿
-```
-
-### 一鍵同步到 Redmine（防重複）
-```powershell
-rmsync --today            # 預覽今天待同步項目（不寫入）
-rmsync --today --apply    # 實際寫入 Redmine
-rmsync --week --apply     # 同步本週（週一至今）
-```
+## 2. 終端機 CLI（選配）
 
 ### 終端機看單 / 開單 / 更新 / 結案
 ```powershell

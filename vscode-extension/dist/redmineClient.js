@@ -56,7 +56,6 @@ function loadConfig() {
         defaultActivity: flowCfg.get('defaultActivity', 'Development'),
         pythonPath: flowCfg.get('pythonPath', 'python'),
         rmflowScriptPath: flowCfg.get('rmflowScriptPath', ''),
-        memoFilePath: flowCfg.get('memoFilePath', ''),
         weeklyExcludeStatuses: flowCfg.get('weeklyExcludeStatuses', []),
     };
 }

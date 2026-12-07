@@ -31,7 +31,6 @@ export function loadConfig(): RedmineConfig {
     defaultActivity: flowCfg.get<string>('defaultActivity', 'Development'),
     pythonPath: flowCfg.get<string>('pythonPath', 'python'),
     rmflowScriptPath: flowCfg.get<string>('rmflowScriptPath', ''),
-    memoFilePath: flowCfg.get<string>('memoFilePath', ''),
     weeklyExcludeStatuses: flowCfg.get<string[]>('weeklyExcludeStatuses', []),
   };
 }

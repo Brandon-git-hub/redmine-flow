@@ -1,5 +1,3 @@
-import * as fs from 'fs';
-import * as path from 'path';
 import * as vscode from 'vscode';
 import { IssueDetailManager } from './issueDetailPanel';
 import { IssueTreeItem, IssuesTreeProvider } from './issuesTreeProvider';
@@ -364,31 +362,7 @@ export function activate(context: vscode.ExtensionContext): void {
     await refreshAll();
   });
 
-  // 9. Quick Work Memo (saved to local journal.txt for Monthly Report)
-  const cmdQuickMemo = vscode.commands.registerCommand('redmineFlow.quickMemo', async () => {
-    const text = await vscode.window.showInputBox({
-      prompt: '記錄無 Redmine 單號的會議或雜項（將自動收錄至月底月報草稿）',
-      placeHolder: '例：與團隊討論下一階段規格與時程',
-    });
-    if (!text?.trim()) {
-      return;
-    }
-    const cfg = loadConfig();
-    if (!cfg.memoFilePath) {
-      vscode.window.showErrorMessage('請先在 VSCode 設定 redmineFlow.memoFilePath。');
-      return;
-    }
-    const now = new Date();
-    const hh = String(now.getHours()).padStart(2, '0');
-    const mm = String(now.getMinutes()).padStart(2, '0');
-    const entry = `\n[${todayIso()} ${hh}:${mm}] ${text.trim()}\n`;
-
-    fs.mkdirSync(path.dirname(cfg.memoFilePath), { recursive: true });
-    fs.appendFileSync(cfg.memoFilePath, entry, 'utf-8');
-    vscode.window.showInformationMessage('已寫入工作備忘（月底產月報時會自動彙整）。');
-  });
-
-  // 10. Generate Weekly / Monthly Reports
+  // 9. Generate Weekly / Monthly Reports
   const cmdWeekly = vscode.commands.registerCommand('redmineFlow.generateWeekly', async () => {
     try {
       await runWeeklyReport();
@@ -418,7 +392,6 @@ export function activate(context: vscode.ExtensionContext): void {
     cmdQuickClose,
     cmdOpenBrowser,
     cmdBatchClose,
-    cmdQuickMemo,
     cmdWeekly,
     cmdMonthly
   );
