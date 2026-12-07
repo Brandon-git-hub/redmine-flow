@@ -8,7 +8,7 @@ import sys
 from datetime import date, datetime, timedelta
 
 from activity import collect_activity, to_markdown, week_range
-from config import REDMINE_URL
+from config import DEFAULT_CATEGORY, REDMINE_URL
 from redmine_client import RedmineClient, RedmineError
 from reports import generate_monthly_report, generate_weekly_report
 
@@ -207,7 +207,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_new = sub.add_parser("new", help="快速建立新 Issue")
     p_new.add_argument("subject", help="主旨")
     p_new.add_argument("-t", "--tracker", default="Development", help="Tracker 名稱或 ID")
-    p_new.add_argument("-c", "--category", default=None, help="分類名稱或 ID")
+    p_new.add_argument("-c", "--category", default=DEFAULT_CATEGORY or None, help="分類名稱或 ID（預設取 .env 的 DEFAULT_CATEGORY）")
     p_new.add_argument("-p", "--priority", default="Normal", help="優先權 (Low/Normal/High/Urgent)")
     p_new.add_argument("--desc", help="詳細描述")
     p_new.add_argument("--start", help="開始日期 YYYY-MM-DD (預設今天)")

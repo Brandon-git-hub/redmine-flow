@@ -38,6 +38,22 @@ OUTPUT_DIR = Path(get_env("OUTPUT_DIR", str(BASE_DIR / "reports")))
 WEEKLY_PREFIX = get_env("WEEKLY_PREFIX", "WeeklyReport_")
 MONTHLY_PREFIX = get_env("MONTHLY_PREFIX", "MonthlyReport_")
 
+
+def _csv(value: str) -> list[str]:
+    return [v.strip() for v in value.split(",") if v.strip()]
+
+
+# Monthly report grouping (team-specific: keep the real values in .env, not in code)
+#   MONTHLY_GROUP_PATTERN   regex; its first capture group (or whole match) found in a subject
+#                           becomes the group name, e.g. product / customer / project codes
+#   MONTHLY_MISC_CATEGORIES categories merged into one group named MONTHLY_MISC_GROUP
+MONTHLY_GROUP_PATTERN = get_env("MONTHLY_GROUP_PATTERN", "")
+MONTHLY_MISC_CATEGORIES = _csv(get_env("MONTHLY_MISC_CATEGORIES", ""))
+MONTHLY_MISC_GROUP = get_env("MONTHLY_MISC_GROUP", "Misc")
+
+# Default category for `rmflow new` when -c is not given (empty: no category)
+DEFAULT_CATEGORY = get_env("DEFAULT_CATEGORY", "")
+
 # Standard status & priority maps (adjust to match your Redmine instance)
 STATUS_MAP = {
     "todo": 1,

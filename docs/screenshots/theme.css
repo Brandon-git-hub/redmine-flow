@@ -1,0 +1,47 @@
+:root, body {
+  --vscode-font-family: "Segoe UI", "Microsoft JhengHei UI", sans-serif;
+  --vscode-font-size: 13px;
+  --vscode-editor-font-family: Consolas, "Courier New", monospace;
+  --vscode-foreground: #cccccc;
+  --vscode-descriptionForeground: #9d9d9d;
+  --vscode-errorForeground: #f85149;
+  --vscode-editor-background: #1f1f1f;
+  --vscode-sideBar-background: #181818;
+  --vscode-panel-border: #2b2b2b;
+  --vscode-input-background: #313131;
+  --vscode-input-foreground: #cccccc;
+  --vscode-input-border: #3c3c3c;
+  --vscode-button-background: #0078d4;
+  --vscode-button-foreground: #ffffff;
+  --vscode-button-hoverBackground: #026ec1;
+  --vscode-button-secondaryBackground: #313131;
+  --vscode-button-secondaryForeground: #cccccc;
+  --vscode-button-secondaryHoverBackground: #3c3c3c;
+  --vscode-badge-background: #616161;
+  --vscode-badge-foreground: #f8f8f8;
+  --vscode-textLink-foreground: #4daafc;
+  --vscode-focusBorder: #0078d4;
+  --vscode-progressBar-background: #0078d4;
+  --vscode-textCodeBlock-background: #2b2b2b;
+  --vscode-textBlockQuote-border: #616161;
+  --vscode-charts-green: #89d185;
+}
+/* Workbench chrome used by the sidebar mock (VS Code "Dark Modern") */
+:root {
+  --wb-activitybar: #181818;
+  --wb-activitybar-fg: #d7d7d7;
+  --wb-activitybar-inactive: #868686;
+  --wb-sidebar: #181818;
+  --wb-sidebar-title: #cccccc;
+  --wb-list-active: #04395e;
+  --wb-list-active-border: #0078d4;
+  --wb-statusbar: #181818;
+  --wb-statusbar-fg: #cccccc;
+  --wb-border: #2b2b2b;
+  --wb-chart-blue: #3794ff;
+  --wb-chart-yellow: #cca700;
+  --wb-chart-green: #89d185;
+  --wb-chart-red: #f14c4c;
+  --wb-chart-orange: #d18616;
+  --wb-disabled: #6e6e6e;
+}

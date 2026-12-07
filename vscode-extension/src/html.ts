@@ -9,11 +9,3 @@ export function escapeHtml(str: unknown): string {
     .replace(/'/g, '&#39;');
 }
 
-/** Escape text and turn bare http(s) URLs into links the webview script forwards to openExternal. */
-export function formatTextWithLinks(str: string): string {
-  const escaped = escapeHtml(str);
-  return escaped.replace(
-    /(https?:\/\/[^\s<>"']+)/g,
-    '<a href="$1" data-external="$1">$1</a>'
-  );
-}

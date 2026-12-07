@@ -39,6 +39,7 @@ exports.pickReviewWeek = pickReviewWeek;
 const crypto = __importStar(require("crypto"));
 const vscode = __importStar(require("vscode"));
 const html_1 = require("./html");
+const markdown_1 = require("./markdown");
 const reportRunner_1 = require("./reportRunner");
 function toIso(d) {
     const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -188,7 +189,7 @@ body { font-family: var(--vscode-font-family); color: ${color}; padding: 24px; w
                 .map((e) => {
                 const who = e.is_me ? '' : `<span class="who">${(0, html_1.escapeHtml)(e.author)}</span>`;
                 const pills = e.changes.map((c) => `<span class="pill">${(0, html_1.escapeHtml)(c)}</span>`).join('');
-                const note = e.notes ? `<div class="note">${(0, html_1.formatTextWithLinks)(e.notes)}</div>` : '';
+                const note = e.notes ? `<div class="note md">${(0, markdown_1.renderMarkdown)(e.notes)}</div>` : '';
                 return `<li class="entry">
                 <div class="entry-head"><span class="when">${(0, html_1.escapeHtml)(e.date.slice(5).replace('-', '/'))} ${(0, html_1.escapeHtml)(e.time)}</span>${who}${pills}</div>
                 ${note}
@@ -285,7 +286,8 @@ body { font-family: var(--vscode-font-family); color: ${color}; padding: 24px; w
     font-size: 0.85em; padding: 1px 7px; border-radius: 10px;
     background: var(--vscode-badge-background); color: var(--vscode-badge-foreground);
   }
-  .note { white-space: pre-wrap; word-break: break-word; margin-top: 3px; }
+  .note { word-break: break-word; margin-top: 3px; }
+${markdown_1.MARKDOWN_CSS}
   .muted { color: var(--vscode-descriptionForeground); }
   a { color: var(--vscode-textLink-foreground); }
 </style>

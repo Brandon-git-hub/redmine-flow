@@ -3,7 +3,8 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { escapeHtml, formatTextWithLinks } from './html';
+import { escapeHtml } from './html';
+import { MARKDOWN_CSS, renderMarkdown, ResolvedImage } from './markdown';
 import { loadConfig, RedmineClient, todayIso } from './redmineClient';
 import {
   PRIORITY_IDS,
@@ -401,7 +402,7 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
                     ${imgAttachments
                       .map(
                         (a) => `<div class="img-card">
-                          <img src="${a.dataUri}" alt="${escapeHtml(a.filename)}" class="thumb" data-full="${a.dataUri}" data-name="${escapeHtml(a.filename)}" />
+                          <img src="${a.dataUri}" alt="${escapeHtml(a.filename)}" class="thumb" data-name="${escapeHtml(a.filename)}" />
                           <div class="img-meta">
                             <span class="att-name" title="${escapeHtml(a.filename)}">${escapeHtml(a.filename)}</span>
                             <button class="link-btn" data-att='${escapeHtml(
@@ -441,6 +442,25 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
             }
           </section>`;
 
+    // Inline images in notes reference attachments by filename (e.g. ![](clipboard-xxx.png)).
+    const imageByName = new Map<string, ResolvedImage>();
+    for (const a of attachments) {
+      if (a.isImg && a.dataUri) {
+        imageByName.set(a.filename, { src: a.dataUri, name: a.filename });
+      }
+    }
+    const mdOpts = {
+      resolveImage: (ref: string) => {
+        let name = ref;
+        try {
+          name = decodeURIComponent(ref);
+        } catch {
+          // keep raw ref
+        }
+        return imageByName.get(name) || imageByName.get(name.split('/').pop() || name);
+      },
+    };
+
     const journals = (Array.isArray(issue.journals) ? issue.journals : [])
       .filter((j) => (j.notes && j.notes.trim()) || (j.details && j.details.length > 0))
       .slice()
@@ -459,7 +479,7 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
                 .join('');
               const noteHtml =
                 j.notes && j.notes.trim()
-                  ? `<div class="journal-note">${formatTextWithLinks(j.notes.trim())}</div>`
+                  ? `<div class="journal-note md">${renderMarkdown(j.notes.trim(), mdOpts)}</div>`
                   : '';
               return `<div class="journal-item">
                 <div class="journal-head">
@@ -474,7 +494,7 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
 
     const descHtml =
       issue.description && issue.description.trim()
-        ? `<div class="desc-body">${formatTextWithLinks(issue.description.trim())}</div>`
+        ? `<div class="desc-body md">${renderMarkdown(issue.description.trim(), mdOpts)}</div>`
         : '<p class="muted">（無描述內容）</p>';
 
     const catName = (issue.category && issue.category.name) || '-';
@@ -608,12 +628,14 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
     color: var(--vscode-textLink-foreground);
     padding: 2px 4px;
     font-size: 0.85em;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
   .link-btn:hover { text-decoration: underline; }
   .desc-body, .journal-note {
-    white-space: pre-wrap;
     word-break: break-word;
   }
+${MARKDOWN_CSS}
   a { color: var(--vscode-textLink-foreground); }
   .muted { color: var(--vscode-descriptionForeground); margin: 0; }
   .children-list { display: flex; flex-direction: column; gap: 6px; }
@@ -862,9 +884,9 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
     const lightbox = document.getElementById('lightbox');
     const lightboxImg = document.getElementById('lightboxImg');
     const lightboxCaption = document.getElementById('lightboxCaption');
-    document.querySelectorAll('.thumb').forEach((img) => {
+    document.querySelectorAll('.thumb, .md-img').forEach((img) => {
       img.addEventListener('click', () => {
-        lightboxImg.src = img.dataset.full;
+        lightboxImg.src = img.dataset.full || img.src;
         lightboxCaption.textContent = img.dataset.name + '（點擊任意處關閉）';
         lightbox.classList.add('open');
       });

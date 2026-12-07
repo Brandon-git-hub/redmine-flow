@@ -40,6 +40,7 @@ const os = __importStar(require("os"));
 const path = __importStar(require("path"));
 const vscode = __importStar(require("vscode"));
 const html_1 = require("./html");
+const markdown_1 = require("./markdown");
 const redmineClient_1 = require("./redmineClient");
 const types_1 = require("./types");
 const IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp']);
@@ -339,7 +340,7 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
                 ? `<div class="img-grid">
                     ${imgAttachments
                     .map((a) => `<div class="img-card">
-                          <img src="${a.dataUri}" alt="${(0, html_1.escapeHtml)(a.filename)}" class="thumb" data-full="${a.dataUri}" data-name="${(0, html_1.escapeHtml)(a.filename)}" />
+                          <img src="${a.dataUri}" alt="${(0, html_1.escapeHtml)(a.filename)}" class="thumb" data-name="${(0, html_1.escapeHtml)(a.filename)}" />
                           <div class="img-meta">
                             <span class="att-name" title="${(0, html_1.escapeHtml)(a.filename)}">${(0, html_1.escapeHtml)(a.filename)}</span>
                             <button class="link-btn" data-att='${(0, html_1.escapeHtml)(JSON.stringify({
@@ -368,6 +369,25 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
                   </div>`
                 : ''}
           </section>`;
+        // Inline images in notes reference attachments by filename (e.g. ![](clipboard-xxx.png)).
+        const imageByName = new Map();
+        for (const a of attachments) {
+            if (a.isImg && a.dataUri) {
+                imageByName.set(a.filename, { src: a.dataUri, name: a.filename });
+            }
+        }
+        const mdOpts = {
+            resolveImage: (ref) => {
+                let name = ref;
+                try {
+                    name = decodeURIComponent(ref);
+                }
+                catch {
+                    // keep raw ref
+                }
+                return imageByName.get(name) || imageByName.get(name.split('/').pop() || name);
+            },
+        };
         const journals = (Array.isArray(issue.journals) ? issue.journals : [])
             .filter((j) => (j.notes && j.notes.trim()) || (j.details && j.details.length > 0))
             .slice()
@@ -383,7 +403,7 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
                     .map((d) => `<span class="change-pill">${(0, html_1.escapeHtml)(formatJournalDetail(d))}</span>`)
                     .join('');
                 const noteHtml = j.notes && j.notes.trim()
-                    ? `<div class="journal-note">${(0, html_1.formatTextWithLinks)(j.notes.trim())}</div>`
+                    ? `<div class="journal-note md">${(0, markdown_1.renderMarkdown)(j.notes.trim(), mdOpts)}</div>`
                     : '';
                 return `<div class="journal-item">
                 <div class="journal-head">
@@ -396,7 +416,7 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
             })
                 .join('');
         const descHtml = issue.description && issue.description.trim()
-            ? `<div class="desc-body">${(0, html_1.formatTextWithLinks)(issue.description.trim())}</div>`
+            ? `<div class="desc-body md">${(0, markdown_1.renderMarkdown)(issue.description.trim(), mdOpts)}</div>`
             : '<p class="muted">（無描述內容）</p>';
         const catName = (issue.category && issue.category.name) || '-';
         const trackerName = (issue.tracker && issue.tracker.name) || '-';
@@ -528,12 +548,14 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
     color: var(--vscode-textLink-foreground);
     padding: 2px 4px;
     font-size: 0.85em;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
   .link-btn:hover { text-decoration: underline; }
   .desc-body, .journal-note {
-    white-space: pre-wrap;
     word-break: break-word;
   }
+${markdown_1.MARKDOWN_CSS}
   a { color: var(--vscode-textLink-foreground); }
   .muted { color: var(--vscode-descriptionForeground); margin: 0; }
   .children-list { display: flex; flex-direction: column; gap: 6px; }
@@ -782,9 +804,9 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-errorForegrou
     const lightbox = document.getElementById('lightbox');
     const lightboxImg = document.getElementById('lightboxImg');
     const lightboxCaption = document.getElementById('lightboxCaption');
-    document.querySelectorAll('.thumb').forEach((img) => {
+    document.querySelectorAll('.thumb, .md-img').forEach((img) => {
       img.addEventListener('click', () => {
-        lightboxImg.src = img.dataset.full;
+        lightboxImg.src = img.dataset.full || img.src;
         lightboxCaption.textContent = img.dataset.name + '（點擊任意處關閉）';
         lightbox.classList.add('open');
       });

@@ -22,9 +22,9 @@ const ACTIVITY_TAGS = {
 };
 /**
  * Parse natural shorthand input like:
- *   "2h 完成模組 A 驗證 90% +wip"
- *   "30m 修改規格文件 +design"
- *   "1h 驗證全部通過 +close"
+ *   "2h 完成活動文案 90% +wip"
+ *   "30m 修改簡報 +design"
+ *   "1h 已送主管簽核 +close"
  */
 function parseQuickLog(raw) {
     const trimmed = String(raw || '').trim();

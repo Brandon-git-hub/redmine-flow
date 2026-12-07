@@ -4,6 +4,7 @@
   "description": "All-in-one Redmine issue management, quick progress/time logging, and Weekly/Monthly Excel report generator.",
   "version": "0.3.0",
   "publisher": "brandon-wu",
+  "icon": "media/icon.png",
   "engines": {
     "vscode": "^1.85.0"
   },

@@ -115,8 +115,8 @@ export function activate(context: vscode.ExtensionContext): void {
   const cmdCreate = vscode.commands.registerCommand('redmineFlow.createIssue', async () => {
     try {
       const subject = await vscode.window.showInputBox({
-        prompt: '輸入新 Issue 主旨（例：[PROJ-A] 功能開發與驗證）',
-        placeHolder: '[專案/模組] 任務主旨',
+        prompt: '輸入新 Issue 主旨（例：[行銷] 春季促銷活動頁上線）',
+        placeHolder: '[分類] 任務主旨',
       });
       if (!subject?.trim()) {
         return;
@@ -171,7 +171,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
       const raw = await vscode.window.showInputBox({
         prompt: `#${issue.id} ${issue.subject}（目前 ${issue.status.name} / ${issue.done_ratio}%）`,
-        placeHolder: '例：2h 完成活動文案 90% +wip   或   1h 驗證通過 +close',
+        placeHolder: '例：2h 完成活動文案 90% +wip   或   1h 已送主管簽核 +close',
       });
       if (!raw?.trim()) {
         return;
@@ -272,7 +272,7 @@ export function activate(context: vscode.ExtensionContext): void {
       }
       const confirm = await vscode.window.showInputBox({
         prompt: `確認結案 #${issue.id} ${issue.subject}？可選填結案備註或最後工時（直接按 Enter 即結案）`,
-        placeHolder: '例：已整合至 IDE  或  1h 驗證完成（可留空）',
+        placeHolder: '例：活動頁已上線  或  1h 已完成交付（可留空）',
       });
       if (confirm === undefined) {
         return;

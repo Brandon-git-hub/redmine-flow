@@ -14,6 +14,9 @@ from openpyxl.styles import Alignment, Border, PatternFill, Side
 from openpyxl.worksheet.worksheet import Worksheet
 
 from config import (
+    MONTHLY_GROUP_PATTERN,
+    MONTHLY_MISC_CATEGORIES,
+    MONTHLY_MISC_GROUP,
     MONTHLY_PREFIX,
     OUTPUT_DIR,
     TEMPLATE_DIR,
@@ -22,10 +25,8 @@ from config import (
 from activity import ActivityIssue, collect_activity, week_range
 from redmine_client import RedmineClient
 
-GROUP_PATTERN = re.compile(
-    r"\b((?:[A-Z]{2,3})\d{3,4}[A-Z0-9]*)\b",
-    re.IGNORECASE,
-)
+GROUP_PATTERN = re.compile(MONTHLY_GROUP_PATTERN, re.IGNORECASE) if MONTHLY_GROUP_PATTERN else None
+OTHER_GROUP = "Other"
 
 
 def _find_latest_report(prefix: str, explicit_template: str | None = None) -> Path:
@@ -215,14 +216,16 @@ def generate_weekly_report(
 
 
 def _monthly_group(subject: str, category: str) -> str:
-    matches = GROUP_PATTERN.findall(subject or "")
-    if matches:
-        unique = list(dict.fromkeys(m.upper() for m in matches))
-        return "/".join(unique[:2])
+    """Group name for the monthly report: codes matched by MONTHLY_GROUP_PATTERN, else the category."""
+    if GROUP_PATTERN:
+        codes = [m.group(1) if m.groups() else m.group(0) for m in GROUP_PATTERN.finditer(subject or "")]
+        unique = list(dict.fromkeys(c.upper() for c in codes if c))
+        if unique:
+            return "/".join(unique[:2])
     cat = (category or "").strip()
-    if cat in ("Doc", "Misc"):
-        return "Misc"
-    return cat or "Other"
+    if cat in MONTHLY_MISC_CATEGORIES:
+        return MONTHLY_MISC_GROUP
+    return cat or OTHER_GROUP
 
 
 def generate_monthly_report(
@@ -308,7 +311,7 @@ def generate_monthly_report(
     activity = collect_activity(client, first_day, last_day)
     completed_ids = {i.id for i in activity.completed}
 
-    # Group items by code / category
+    # Group items by subject code / category
     grouped: dict[str, list[tuple[str, str]]] = defaultdict(list)
     for iss in activity.completed + activity.progressed:
         subject = iss.subject.strip()
@@ -318,7 +321,7 @@ def generate_monthly_report(
         # Notes written during this month (screenshots stripped, one line each)
         detail_bits = iss.notes_text()
 
-        # Drop the leading [tag] from the subject for cleaner monthly summary
+        # Drop the leading [tag] from the subject for a cleaner monthly summary
         clean_subj = re.sub(r"^\[[^\]]+\]\s*", "", subject)
         if detail_bits:
             summary = f"{clean_subj}：{'；'.join(detail_bits[-2:])}"
@@ -329,10 +332,10 @@ def generate_monthly_report(
     if not grouped:
         raise RuntimeError(f"{y}-{m:02d} 內沒有任何完成或有進展的單號。")
 
-    # Order groups: named groups first, Misc & Other last
+    # Order groups: named groups first, misc & other last
     group_names = sorted(
         grouped.keys(),
-        key=lambda g: (1 if g in ("Misc", "Other") else 0, g),
+        key=lambda g: (1 if g in (MONTHLY_MISC_GROUP, OTHER_GROUP) else 0, g),
     )
 
     cur_row = start_row

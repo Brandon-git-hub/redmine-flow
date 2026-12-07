@@ -56,7 +56,7 @@ class ActivityIssue:
 
     def notes_text(self) -> list[str]:
         """Non-empty notes in this range, flattened to one line each (oldest first)."""
-        return [" ".join(e.notes.split()) for e in self.entries if e.notes]
+        return [n for n in (flatten_note(e.notes) for e in self.entries) if n]
 
 
 @dataclass
@@ -94,6 +94,25 @@ def clean_note(text: str | None) -> str:
         if ln.strip() or (out and out[-1].strip()):
             out.append(ln)
     return "\n".join(out).strip()
+
+
+_FLATTEN_PREFIX_RE = re.compile(r"^\s*(?:#{1,6}\s+|>\s?|[-*+]\s+)")
+
+
+def flatten_note(text: str) -> str:
+    """One-line plain text for reports: drop Markdown heading/quote/bullet markers, code blocks and bold."""
+    parts: list[str] = []
+    in_fence = False
+    for line in clean_note(text).split("\n"):
+        if line.strip().startswith(("```", "~~~")):
+            in_fence = not in_fence
+            continue
+        if in_fence:  # code blocks are noise in a one-line summary
+            continue
+        line = _FLATTEN_PREFIX_RE.sub("", line).replace("**", "").replace("__", "").strip()
+        if line:
+            parts.append(line)
+    return " ".join(" ".join(parts).split())
 
 
 def _local_dt(iso: str | None) -> datetime | None:
@@ -255,8 +274,9 @@ def to_markdown(report: ActivityReport, title: str) -> str:
             for e in it.entries:
                 prefix = f"{e.date[5:].replace('-', '/')}" + ("" if e.is_me else f" {e.author}")
                 parts = list(e.changes)
-                if e.notes:
-                    parts.append(" ".join(e.notes.split()))
+                note = flatten_note(e.notes)
+                if note:
+                    parts.append(note)
                 lines.append(f"  - {prefix}：{'；'.join(parts)}")
         lines.append("")
 

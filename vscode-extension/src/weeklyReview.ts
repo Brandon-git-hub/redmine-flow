@@ -1,7 +1,8 @@
 import * as crypto from 'crypto';
 import * as vscode from 'vscode';
-import { escapeHtml, formatTextWithLinks } from './html';
+import { escapeHtml } from './html';
 import { IssueDetailManager } from './issueDetailPanel';
+import { MARKDOWN_CSS, renderMarkdown } from './markdown';
 import { runRmFlow } from './reportRunner';
 
 /** Shape of `rmflow.py review --format json` (see activity.py). */
@@ -205,7 +206,7 @@ body { font-family: var(--vscode-font-family); color: ${color}; padding: 24px; w
             .map((e) => {
               const who = e.is_me ? '' : `<span class="who">${escapeHtml(e.author)}</span>`;
               const pills = e.changes.map((c) => `<span class="pill">${escapeHtml(c)}</span>`).join('');
-              const note = e.notes ? `<div class="note">${formatTextWithLinks(e.notes)}</div>` : '';
+              const note = e.notes ? `<div class="note md">${renderMarkdown(e.notes)}</div>` : '';
               return `<li class="entry">
                 <div class="entry-head"><span class="when">${escapeHtml(e.date.slice(5).replace('-', '/'))} ${escapeHtml(e.time)}</span>${who}${pills}</div>
                 ${note}
@@ -309,7 +310,8 @@ body { font-family: var(--vscode-font-family); color: ${color}; padding: 24px; w
     font-size: 0.85em; padding: 1px 7px; border-radius: 10px;
     background: var(--vscode-badge-background); color: var(--vscode-badge-foreground);
   }
-  .note { white-space: pre-wrap; word-break: break-word; margin-top: 3px; }
+  .note { word-break: break-word; margin-top: 3px; }
+${MARKDOWN_CSS}
   .muted { color: var(--vscode-descriptionForeground); }
   a { color: var(--vscode-textLink-foreground); }
 </style>
