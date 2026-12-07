@@ -228,7 +228,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_up.set_defaults(func=cmd_up)
 
     # close
-    p_cl = sub.add_parser("close", help="快速結案 (Closed + 100% + 完成日=今天)")
+    p_cl = sub.add_parser("close", help="快速結案 (Closed + 100%% + 完成日=今天)")
     p_cl.add_argument("issue_id", type=int, help="Issue 單號")
     p_cl.add_argument("-n", "--notes", help="結案備註")
     p_cl.add_argument("-H", "--hours", type=float, help="順便登記工時 (小時)")
