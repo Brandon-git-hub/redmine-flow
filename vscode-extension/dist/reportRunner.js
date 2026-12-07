@@ -33,6 +33,7 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.rmflowEnv = rmflowEnv;
 exports.runRmFlow = runRmFlow;
 exports.runWeeklyReport = runWeeklyReport;
 exports.runMonthlyReport = runMonthlyReport;
@@ -40,6 +41,27 @@ const child_process_1 = require("child_process");
 const path = __importStar(require("path"));
 const vscode = __importStar(require("vscode"));
 const redmineClient_1 = require("./redmineClient");
+/**
+ * VSCode settings handed to rmflow.py as environment variables (config.py reads the environment
+ * before .env), so extension users configure everything in one place. Empty settings are left out:
+ * rmflow.py then falls back to .env and its own defaults.
+ */
+function rmflowEnv(cfg) {
+    const values = {
+        REDMINE_URL: cfg.url,
+        REDMINE_API_KEY: cfg.apiKey,
+        REDMINE_PROJECT: cfg.projectIdentifier,
+        REDMINE_USER_ID: cfg.userId > 0 ? String(cfg.userId) : '',
+        OUTPUT_DIR: cfg.outputDir,
+        TEMPLATE_DIR: cfg.templateDir,
+        WEEKLY_PREFIX: cfg.weeklyPrefix,
+        MONTHLY_PREFIX: cfg.monthlyPrefix,
+        MONTHLY_GROUP_PATTERN: cfg.monthlyGroupPattern,
+        MONTHLY_MISC_CATEGORIES: (cfg.monthlyMiscCategories || []).map((c) => c.trim()).filter(Boolean).join(','),
+        MONTHLY_MISC_GROUP: cfg.monthlyMiscGroup,
+    };
+    return Object.fromEntries(Object.entries(values).filter(([, v]) => v));
+}
 function runRmFlow(args) {
     const cfg = (0, redmineClient_1.loadConfig)();
     if (!cfg.rmflowScriptPath) {
@@ -50,6 +72,7 @@ function runRmFlow(args) {
             cwd: path.dirname(cfg.rmflowScriptPath),
             env: {
                 ...process.env,
+                ...rmflowEnv(cfg),
                 PYTHONUTF8: '1',
                 PYTHONIOENCODING: 'utf-8',
             },

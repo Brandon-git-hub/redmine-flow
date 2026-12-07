@@ -248,6 +248,44 @@
           },
           "default": [],
           "description": "Issue statuses to exclude when generating weekly reports (e.g. [\"Suspend\"])."
+        },
+        "redmineFlow.outputDir": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Folder for generated weekly / monthly reports. Empty: `reports/` next to `rmflow.py` (or `OUTPUT_DIR` in `.env`)."
+        },
+        "redmineFlow.templateDir": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Folder with Excel report templates, used when `outputDir` has no previous report. Empty: `templates/` next to `rmflow.py`."
+        },
+        "redmineFlow.weeklyPrefix": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Weekly report file name prefix. Empty: `WeeklyReport_`."
+        },
+        "redmineFlow.monthlyPrefix": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Monthly report file name prefix. Empty: `MonthlyReport_`."
+        },
+        "redmineFlow.monthlyGroupPattern": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Regular expression for codes in issue subjects; the monthly report groups issues by the code found (first capture group). Empty: group by category. Example: `\\b([A-Z]{2,5}-\\d{1,4})\\b`"
+        },
+        "redmineFlow.monthlyMiscCategories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Categories merged into one group, listed last in the monthly report (named by `monthlyMiscGroup`)."
+        },
+        "redmineFlow.monthlyMiscGroup": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Name of the group for `monthlyMiscCategories`. Empty: `Misc`."
         }
       }
     }

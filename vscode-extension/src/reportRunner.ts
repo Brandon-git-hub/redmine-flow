@@ -2,10 +2,33 @@ import { execFile } from 'child_process';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { loadConfig } from './redmineClient';
+import { RedmineConfig } from './types';
 
 interface RunResult {
   stdout: string;
   stderr: string;
+}
+
+/**
+ * VSCode settings handed to rmflow.py as environment variables (config.py reads the environment
+ * before .env), so extension users configure everything in one place. Empty settings are left out:
+ * rmflow.py then falls back to .env and its own defaults.
+ */
+export function rmflowEnv(cfg: RedmineConfig): Record<string, string> {
+  const values: Record<string, string> = {
+    REDMINE_URL: cfg.url,
+    REDMINE_API_KEY: cfg.apiKey,
+    REDMINE_PROJECT: cfg.projectIdentifier,
+    REDMINE_USER_ID: cfg.userId > 0 ? String(cfg.userId) : '',
+    OUTPUT_DIR: cfg.outputDir,
+    TEMPLATE_DIR: cfg.templateDir,
+    WEEKLY_PREFIX: cfg.weeklyPrefix,
+    MONTHLY_PREFIX: cfg.monthlyPrefix,
+    MONTHLY_GROUP_PATTERN: cfg.monthlyGroupPattern,
+    MONTHLY_MISC_CATEGORIES: (cfg.monthlyMiscCategories || []).map((c) => c.trim()).filter(Boolean).join(','),
+    MONTHLY_MISC_GROUP: cfg.monthlyMiscGroup,
+  };
+  return Object.fromEntries(Object.entries(values).filter(([, v]) => v));
 }
 
 export function runRmFlow(args: string[]): Promise<RunResult> {
@@ -23,6 +46,7 @@ export function runRmFlow(args: string[]): Promise<RunResult> {
         cwd: path.dirname(cfg.rmflowScriptPath),
         env: {
           ...process.env,
+          ...rmflowEnv(cfg),
           PYTHONUTF8: '1',
           PYTHONIOENCODING: 'utf-8',
         },

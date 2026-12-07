@@ -32,6 +32,13 @@ export function loadConfig(): RedmineConfig {
     pythonPath: flowCfg.get<string>('pythonPath', 'python'),
     rmflowScriptPath: flowCfg.get<string>('rmflowScriptPath', ''),
     weeklyExcludeStatuses: flowCfg.get<string[]>('weeklyExcludeStatuses', []),
+    outputDir: (flowCfg.get<string>('outputDir') || '').trim(),
+    templateDir: (flowCfg.get<string>('templateDir') || '').trim(),
+    weeklyPrefix: (flowCfg.get<string>('weeklyPrefix') || '').trim(),
+    monthlyPrefix: (flowCfg.get<string>('monthlyPrefix') || '').trim(),
+    monthlyGroupPattern: (flowCfg.get<string>('monthlyGroupPattern') || '').trim(),
+    monthlyMiscCategories: flowCfg.get<string[]>('monthlyMiscCategories', []),
+    monthlyMiscGroup: (flowCfg.get<string>('monthlyMiscGroup') || '').trim(),
   };
 }
 

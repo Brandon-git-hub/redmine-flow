@@ -86,6 +86,13 @@ export interface RedmineConfig {
   pythonPath: string;
   rmflowScriptPath: string;
   weeklyExcludeStatuses: string[];
+  outputDir: string;
+  templateDir: string;
+  weeklyPrefix: string;
+  monthlyPrefix: string;
+  monthlyGroupPattern: string;
+  monthlyMiscCategories: string[];
+  monthlyMiscGroup: string;
 }
 
 export const STATUS_IDS: Record<string, number> = {

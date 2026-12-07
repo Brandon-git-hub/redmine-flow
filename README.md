@@ -35,45 +35,55 @@
 
 ---
 
-## 快速設定
+## 安裝
 
-1. 複製 `.env.example` 為 `.env` 並填入你的 Redmine 網址、API Key、專案識別碼與報表資料夾：
-   ```powershell
-   Copy-Item .env.example .env
-   ```
-2. 安裝 Python 相依套件：
-   ```powershell
-   pip install requests openpyxl
-   ```
-3. （選配）在 PowerShell `$PROFILE` 載入捷徑指令：
-   ```powershell
-   . "<repo路徑>\profile.ps1"
-   ```
-
----
-
-## 1. VSCode Extension (`vscode-extension/`)
-
-### 打包與本機安裝（免 npm 亦可直接部署）
+### 1. 取得專案與 Python 套件
+週回顧、週報與月報由本專案的 `rmflow.py` 產生，extension 會在背景呼叫它，所以需要先準備專案與 Python 環境：
 ```powershell
-cd vscode-extension
-
-# 安裝至預設 VSCode Profile
-.\deploy.ps1
-
-# 或指定安裝至特定 VSCode Profile
-.\deploy.ps1 -Profile "YourProfileName"
+git clone https://github.com/Brandon-git-hub/redmine-flow.git
+pip install requests openpyxl
 ```
-安裝完成後在 VSCode 按 `Ctrl + Shift + P` → `Developer: Reload Window`，並在設定中填入：
-- `redmineFlow.url`
-- `redmineFlow.apiKey`
-- `redmineFlow.projectIdentifier`
-- `redmineFlow.rmflowScriptPath`（指向本專案 `rmflow.py` 完整路徑）
-- `redmineFlow.pythonPath`（若使用 Conda / venv，請指定該環境的 `python.exe`）
+
+### 2. 安裝 VSCode Extension
+1. 從 [GitHub Releases](https://github.com/Brandon-git-hub/redmine-flow/releases) 下載 `redmine-flow-x.y.z.vsix`。
+2. 在 VSCode 的擴充功能面板點 `⋯` → **Install from VSIX...**，選擇剛下載的檔案。
+   也可以在終端機執行 `code --install-extension redmine-flow-x.y.z.vsix`。
+
+### 3. 設定（VSCode 設定，搜尋 `redmineFlow`）
+所有設定都在 VSCode 裡完成，不需要 `.env`。extension 呼叫 `rmflow.py` 時會自動帶入這些設定。
+
+| 設定 | 說明 |
+|---|---|
+| `redmineFlow.url` | Redmine 網址（必填） |
+| `redmineFlow.apiKey` | Redmine API Key（必填；Redmine 右上「我的帳戶」→ API 存取金鑰） |
+| `redmineFlow.projectIdentifier` | 專案識別碼（必填） |
+| `redmineFlow.rmflowScriptPath` | 本專案 `rmflow.py` 的完整路徑（週回顧、報表需要） |
+| `redmineFlow.pythonPath` | Python 執行檔；使用 Conda / venv 時請指定該環境的 `python.exe` |
+| `redmineFlow.userId` | 開新單時的預設負責人（0：不指定） |
+| `redmineFlow.outputDir` / `templateDir` | 報表輸出資料夾／Excel 範本資料夾（預設：`rmflow.py` 旁的 `reports/`、`templates/`） |
+| `redmineFlow.weeklyPrefix` / `monthlyPrefix` | 週報／月報檔名前綴（預設 `WeeklyReport_`／`MonthlyReport_`） |
+| `redmineFlow.weeklyExcludeStatuses` | 週報要排除的狀態，例如 `["Suspend"]` |
+| `redmineFlow.monthlyGroupPattern` 等 | 月報分組規則，見下方「[月報分組](#月報分組選配)」 |
+
+`settings.json` 範例：
+```jsonc
+{
+  "redmineFlow.url": "https://redmine.example.com",
+  "redmineFlow.apiKey": "your_api_key",
+  "redmineFlow.projectIdentifier": "my-project",
+  "redmineFlow.rmflowScriptPath": "C:\\tools\\redmine-flow\\rmflow.py",
+  "redmineFlow.outputDir": "D:\\Reports"
+}
+```
 
 ---
 
-## 2. 終端機 CLI（選配）
+## 終端機 CLI（選配）
+不開 VSCode、直接在終端機使用時，CLI 改從專案根目錄的 `.env` 讀取設定（欄位意義與上表相同）：
+```powershell
+Copy-Item .env.example .env      # 填入網址、API Key、專案識別碼
+. "<repo路徑>\profile.ps1"       # 在 PowerShell $PROFILE 載入 rm* 捷徑指令
+```
 
 ### 終端機看單 / 開單 / 更新 / 結案
 ```powershell
@@ -124,12 +134,27 @@ rmmonth --month 2026-11       # 產出指定月份月報
 - **有進展**：期間內有留言或變更、但未在期間內結案的單號（含 100% 但尚未結案者）。
 - 留言中貼上的截圖（`![](...)`）會在報表中略去。
 
-### 月報分組（`.env`，選配）
-月報依「主旨中的代號」或「分類」分組。代號格式和分類是各團隊自己的規則，請寫在 `.env`，不要寫進程式碼：
+### 月報分組（選配）
+月報依「主旨中的代號」或「分類」分組。代號格式和分類是各團隊自己的規則，請寫在設定裡，不要寫進程式碼：
 
-| 設定 | 說明 | 範例 |
-|---|---|---|
-| `MONTHLY_GROUP_PATTERN` | Regex；主旨中符合的代號作為群組名（取第一個 capture group）。未設定時改依分類分組 | `\b([A-Z]{2,5}-\d{1,4})\b` |
-| `MONTHLY_MISC_CATEGORIES` | 這些分類合併成一組，排在最後 | `行政,人資` |
-| `MONTHLY_MISC_GROUP` | 上述合併群組的名稱（預設 `Misc`） | `其他庶務` |
-| `DEFAULT_CATEGORY` | `rmnew` 未指定 `-c` 時使用的分類（預設不帶分類） | `行銷` |
+| VSCode 設定 | CLI（`.env`） | 說明 | 範例 |
+|---|---|---|---|
+| `redmineFlow.monthlyGroupPattern` | `MONTHLY_GROUP_PATTERN` | Regex；主旨中符合的代號作為群組名（取第一個 capture group）。未設定時改依分類分組 | `\b([A-Z]{2,5}-\d{1,4})\b` |
+| `redmineFlow.monthlyMiscCategories` | `MONTHLY_MISC_CATEGORIES` | 這些分類合併成一組，排在最後 | `["行政", "人資"]`／`行政,人資` |
+| `redmineFlow.monthlyMiscGroup` | `MONTHLY_MISC_GROUP` | 上述合併群組的名稱（預設 `Misc`） | `其他庶務` |
+| — | `DEFAULT_CATEGORY` | `rmnew` 未指定 `-c` 時使用的分類（預設不帶分類） | `行銷` |
+
+兩邊都有設定時，以 VSCode 設定為準。
+
+---
+
+## 開發：打包 Extension
+修改 `vscode-extension/src` 後重新建置 `dist`，再打包成 `.vsix` 並安裝到本機 VSCode（`deploy.ps1` 用 Python 打包，不需要 npm／vsce）：
+```powershell
+cd vscode-extension
+.\deploy.ps1                          # 打包並安裝到預設 Profile
+.\deploy.ps1 -Profile "ProfileName"   # 安裝到指定 Profile
+```
+發佈新版時，把產生的 `redmine-flow-x.y.z.vsix` 附加到 GitHub Release，供其他人下載安裝。
+
+README 截圖用 `node docs/screenshots/make.js` 重新產生，見 [docs/screenshots/README.md](docs/screenshots/README.md)。

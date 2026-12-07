@@ -57,6 +57,13 @@ function loadConfig() {
         pythonPath: flowCfg.get('pythonPath', 'python'),
         rmflowScriptPath: flowCfg.get('rmflowScriptPath', ''),
         weeklyExcludeStatuses: flowCfg.get('weeklyExcludeStatuses', []),
+        outputDir: (flowCfg.get('outputDir') || '').trim(),
+        templateDir: (flowCfg.get('templateDir') || '').trim(),
+        weeklyPrefix: (flowCfg.get('weeklyPrefix') || '').trim(),
+        monthlyPrefix: (flowCfg.get('monthlyPrefix') || '').trim(),
+        monthlyGroupPattern: (flowCfg.get('monthlyGroupPattern') || '').trim(),
+        monthlyMiscCategories: flowCfg.get('monthlyMiscCategories', []),
+        monthlyMiscGroup: (flowCfg.get('monthlyMiscGroup') || '').trim(),
     };
 }
 function todayIso() {
