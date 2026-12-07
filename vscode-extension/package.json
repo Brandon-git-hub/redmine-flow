@@ -2,7 +2,7 @@
   "name": "redmine-flow",
   "displayName": "Redmine Flow",
   "description": "All-in-one Redmine issue management, quick progress/time logging, and Weekly/Monthly Excel report generator.",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "publisher": "brandon-wu",
   "engines": {
     "vscode": "^1.85.0"
